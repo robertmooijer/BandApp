@@ -74,6 +74,82 @@
   details summary { color: var(--muted); font-size: 14px; }
   details pre { font: 12px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; color: var(--muted); }
   ul.services { padding-left: 18px; font: 12px/1.5 ui-monospace, Menlo, monospace; }
+
+  /* ---------- Workouts: lijst, builder, sjablonen ---------- */
+  #tab-lib .btn, .modal .btn { min-height: 44px; }
+  label.btn { display: inline-flex; align-items: center; }
+  .btn.danger { color: #ff9b9e; }
+  .btn.wide { width: 100%; }
+  .toast { display: flex; align-items: center; gap: 12px; }
+  .toast > span { flex: 1; }
+  .toastbtn { appearance: none; background: none; border: 1px solid var(--accent); color: var(--accent); border-radius: 10px;
+    min-height: 44px; padding: 0 12px; font-size: 15px; font-weight: 600; flex: none; }
+  .ttl { font-weight: 700; font-size: 17px; flex: 1; }
+  .wlist { list-style: none; margin: 0; padding: 0; }
+  .witem { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 10px 0; }
+  .wname { font-weight: 600; font-size: 17px; overflow-wrap: anywhere; }
+  .wmeta { color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .wmeta.err { color: #ff9b9e; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 500; color: var(--muted); border: 1px solid var(--line);
+    border-radius: 999px; padding: 1px 8px; margin-left: 8px; vertical-align: 2px; }
+  .actions { display: flex; gap: 8px; margin-top: 10px; }
+  .actions .btn { flex: 1; padding-left: 8px; padding-right: 8px; }
+  .choice { display: block; width: 100%; text-align: left; background: var(--card); color: var(--text); border: 1px solid var(--line);
+    border-radius: 14px; padding: 12px 14px; margin: 8px 0; font: inherit; min-height: 44px; }
+  .choice b { font-size: 17px; }
+  .choice span { display: block; color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin: 8px 0; }
+  .seg button { flex: 1; min-height: 44px; min-width: 0; background: var(--card); color: var(--muted); border: 0;
+    border-left: 1px solid var(--line); font-size: 15px; font-weight: 600; padding: 0 4px; }
+  .seg button:first-child { border-left: 0; }
+  .seg button.on { background: var(--line); color: var(--text); }
+  .seg.zones button.on { background: var(--zc); color: #0b0d10; }
+  .seg.mode { margin: 0; flex: none; }
+  .seg.mode button { padding: 0 14px; }
+  .fieldrow { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+  .fieldrow input { flex: 1; min-width: 0; }
+  .fieldrow input.short { flex: 0 0 76px; text-align: center; }
+  .unit { color: var(--muted); font-size: 14px; flex: none; }
+  .resolved { font-size: 14px; color: var(--muted); margin-top: 4px; min-height: 20px; }
+  .berr { color: #ff9b9e; font-size: 14px; margin: 4px 0; }
+  .hint { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .stepper { display: flex; align-items: center; gap: 8px; }
+  .stepper input { flex: 0 0 76px; text-align: center; }
+  .iconbtn { width: 44px; height: 44px; min-height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+    font-size: 20px; border-radius: 10px; flex: none; }
+  .addrow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+  .addrow.one { grid-template-columns: 1fr; }
+  #edName { font-size: 18px; font-weight: 600; margin-top: 4px; }
+  .edstats { color: var(--muted); font-size: 14px; margin: 6px 2px; }
+  .profile { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px; margin: 10px 0; }
+  .pwrap { display: flex; gap: 6px; }
+  .pwrap svg { display: block; flex: 1; width: 100%; height: 110px; background: #12161c; border-radius: 6px; }
+  .pwrap rect[data-path] { cursor: pointer; }
+  .ylab { display: flex; flex-direction: column; justify-content: space-between; font-size: 11px; color: var(--muted); text-align: right; min-width: 24px; }
+  .xlab { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin: 4px 0 0 30px; }
+  .block { background: var(--card); border: 1px solid var(--line); border-left: 5px solid #8b95a3; border-radius: 12px; margin: 8px 0; }
+  .block.err { border-top-color: var(--stop); border-right-color: var(--stop); border-bottom-color: var(--stop); }
+  .block.repeat { background: #12161c; }
+  .block .block { margin: 8px 0; }
+  .block.flash { animation: flash 1.2s ease-out; }
+  @keyframes flash { 0% { box-shadow: 0 0 0 3px var(--accent); } 100% { box-shadow: 0 0 0 3px transparent; } }
+  .bhead { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; }
+  .bsum { flex: 1; min-width: 0; display: flex; gap: 8px; align-items: center; background: none; border: 0; color: var(--text);
+    text-align: left; font: inherit; padding: 6px 0; min-height: 44px; }
+  .bsum .chev { color: var(--muted); flex: none; width: 12px; }
+  .bsum .btxt { min-width: 0; }
+  .bsum .btxt > span { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bsum small { display: block; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bbody { padding: 0 10px 10px; }
+  .bhead + .berr { padding: 0 12px; }
+  .children { margin-top: 4px; }
+  .edfoot { position: sticky; bottom: 0; z-index: 5; display: grid; grid-template-columns: 1fr 2fr; gap: 10px;
+    padding: 18px 0 calc(env(safe-area-inset-bottom) + 10px); background: linear-gradient(rgba(14,17,22,0), var(--bg) 40%); }
+  .modal { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.6); display: flex; align-items: flex-end;
+    padding: 16px calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 16px) calc(env(safe-area-inset-left) + 16px); }
+  .modal .sheet { width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+  .modal p { margin: 0 0 6px; font-size: 16px; }
+  .check.inline { margin: 4px 0; }
 </style>
 </head>
 <body>
@@ -130,20 +206,60 @@
 
   <!-- WORKOUTS -->
   <section id="tab-lib" class="tab">
-    <div class="row">
-      <select id="selEdit"></select>
-      <button id="btnNew" class="btn small">Nieuw</button>
+    <!-- Lijst -->
+    <div id="lib-list">
+      <div class="row">
+        <div class="ttl">Workouts</div>
+        <button id="btnNew" class="btn small go">+ Nieuw</button>
+      </div>
+      <ul id="wList" class="wlist"></ul>
+      <div class="row wrap">
+        <label class="btn small" for="fileImport">Importeer .json</label>
+        <input id="fileImport" type="file" accept=".json,application/json" class="hidden">
+        <button id="btnExport" class="btn small">Kopieer alles</button>
+      </div>
     </div>
-    <textarea id="editor" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
-    <div id="editMsg" class="muted"></div>
-    <div class="row wrap">
-      <button id="btnValidate" class="btn small">Controleer</button>
-      <button id="btnSave" class="btn small go">Opslaan</button>
-      <button id="btnDelete" class="btn small">Verwijder</button>
-      <label class="btn small" for="fileImport">Importeer .json</label>
-      <input id="fileImport" type="file" accept=".json,application/json" class="hidden">
-      <button id="btnExport" class="btn small">Kopieer alles</button>
+
+    <!-- Nieuw: leeg of sjabloon -->
+    <div id="lib-new" class="hidden">
+      <div class="row"><button id="newBack" class="btn small">‹ Terug</button><div class="ttl">Nieuwe workout</div></div>
+      <button id="newBlank" class="choice"><b>Lege workout</b><span>Begin met een lege blokkenlijst.</span></button>
+      <div class="k" style="margin:18px 0 4px">Sjablonen</div>
+      <div id="tplList"></div>
     </div>
+
+    <!-- Sjabloonformulier -->
+    <div id="lib-tpl" class="hidden">
+      <div class="row"><button id="tplBack" class="btn small">‹ Terug</button><div class="ttl" id="tplTitle"></div></div>
+      <div id="tplForm" class="card"></div>
+      <div id="tplOut" class="card"></div>
+      <button id="tplOpen" class="btn go wide">Open in builder</button>
+    </div>
+
+    <!-- Editor -->
+    <div id="lib-edit" class="hidden">
+      <div class="row">
+        <div class="ttl">Workout bewerken</div>
+        <div class="seg mode">
+          <button id="edModeBlocks" class="on">Blokken</button>
+          <button id="edModeJson">JSON</button>
+        </div>
+      </div>
+      <div id="edNotice" class="banner hidden" style="margin:8px 0"></div>
+      <input id="edName" placeholder="Naam van de workout" autocapitalize="sentences" aria-label="Naam">
+      <div id="edNameErr" class="berr hidden"></div>
+      <div id="edStats" class="edstats num"></div>
+      <div id="edGlobal" class="berr hidden"></div>
+      <div id="edProfile" class="profile"></div>
+      <div id="edBlocksWrap">
+        <div id="edBlocks"></div>
+        <div class="addrow">
+          <button id="edAddStep" class="btn small">+ Stap</button>
+          <button id="edAddRepeat" class="btn small">+ Herhaling</button>
+        </div>
+      </div>
+      <div id="edJsonWrap" class="hidden">
+        <textarea id="editor" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="JSON"></textarea>
     <details>
       <summary>Formaat</summary>
 <pre>{
@@ -169,6 +285,12 @@ optioneel: "delta" (km/u erbij of eraf, bv. -0.3)
 Herhalingen: { "repeat": n, "steps": [...] }, mag genest.
 Een .json met één workout of een lijst workouts kan worden geïmporteerd.</pre>
     </details>
+      </div>
+      <div class="edfoot">
+        <button id="edCancel" class="btn">Annuleren</button>
+        <button id="edSave" class="btn go">Opslaan</button>
+      </div>
+    </div>
   </section>
 
   <!-- INSTELLINGEN -->
@@ -187,6 +309,8 @@ Een .json met één workout of een lijst workouts kan worden geïmporteerd.</pre
       <input id="sAdjust" inputmode="decimal">
       <label class="f">Maximale snelheid (km/u)</label>
       <input id="sMax" inputmode="decimal">
+      <label class="f">Snelheid bij pauze (km/u, 0 = band stopt)</label>
+      <input id="sPause" inputmode="decimal">
       <label class="check"><input id="sStopEnd" type="checkbox"> Band stoppen aan het einde van de workout</label>
       <label class="check"><input id="sBeep" type="checkbox"> Pieptonen bij stapwissel</label>
       <label class="check"><input id="sAcceptAll" type="checkbox"> Alle Bluetooth-apparaten tonen bij verbinden</label>
@@ -221,6 +345,15 @@ Een .json met één workout of een lijst workouts kan worden geïmporteerd.</pre
 </main>
 
 <div id="toast" class="toast hidden"></div>
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalMsg">
+  <div class="sheet">
+    <p id="modalMsg"></p>
+    <div class="actions">
+      <button id="modalCancel" class="btn">Annuleer</button>
+      <button id="modalOk" class="btn danger">OK</button>
+    </div>
+  </div>
+</div>
 
 <script>
 'use strict';
@@ -248,7 +381,7 @@ const ZONE_NAMES = ['Rustig', 'AeT', 'CS', 'VO2max'];
 
 const DEFAULT_SETTINGS = {
   zones: { Rustig: '5:30', AeT: '4:31', CS: '4:00', VO2max: '3:32' },
-  adjust: 0.1, maxSpeed: 18, stopAtEnd: true, beep: true, acceptAll: false, extraServices: '',
+  adjust: 0.1, maxSpeed: 18, pauseSpeed: 3, stopAtEnd: true, beep: true, acceptAll: false, extraServices: '',
 };
 
 const PRESETS = [
@@ -425,6 +558,465 @@ function hex(dv) {
 }
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ======================= Builder & sjablonen (pure functies) ======================= */
+
+const ZONE_COLORS = { Rustig: '#5b9cf5', AeT: '#4cc38a', CS: '#f2b84b', VO2max: '#e5484d' };
+const FREE_COLOR = '#8b95a3';
+const REPEAT_COLOR = '#b48cf2';
+
+const round1 = x => Math.round(x * 10) / 10;
+const round2 = x => Math.round(x * 100) / 100;
+const clone = x => JSON.parse(JSON.stringify(x));
+/** 10 → "10", 10.5 → "10,5". */
+const fmtNum = x => String(Number(Number(x).toFixed(2))).replace('.', ',');
+/** 180 → "3′", 90 → "1′30″", 45 → "45″". */
+function fmtMin(sec) {
+  sec = Math.round(sec);
+  const m = Math.floor(sec / 60), s = sec % 60;
+  if (!s) return `${m}′`;
+  if (!m) return `${s}″`;
+  return `${m}′${String(s).padStart(2, '0')}″`;
+}
+/** 1000 → "1 km", 400 → "400 m". */
+const fmtDist = m => (m >= 1000 && m % 100 === 0 ? `${fmtNum(m / 1000)} km` : `${fmtNum(m)} m`);
+/** "4.30", "4,30", "430" → "4:30"; anders ongewijzigd. */
+function normalizePace(v) {
+  const t = String(v).trim();
+  let m = t.match(/^(\d{1,2})[:.,](\d{2})$/);
+  if (m) return `${+m[1]}:${m[2]}`;
+  m = t.match(/^(\d{1,2})(\d{2})$/);
+  if (m) return `${+m[1]}:${m[2]}`;
+  return t;
+}
+/** "12,5" → 12.5; leeg of onzin → NaN. */
+function parseNum(v) {
+  const t = String(v == null ? '' : v).trim().replace(',', '.');
+  return t === '' ? NaN : Number(t);
+}
+
+/** Snelheid van een spec ({speed}|{pace}|{zone}) zonder delta en zonder begrenzing; null als onbekend. */
+function baseKmh(spec, zones) {
+  if (spec.speed != null) { const v = Number(spec.speed); return v > 0 ? v : null; }
+  let p = null;
+  if (spec.pace != null) p = parsePace(spec.pace);
+  else if (spec.zone != null) p = parsePace(zones[spec.zone]);
+  return p ? paceToKmh(p) : null;
+}
+
+function nearestZone(kmh, zones) {
+  let best = 'Rustig', diff = Infinity;
+  for (const z of ZONE_NAMES) {
+    const k = baseKmh({ zone: z }, zones);
+    if (k && Math.abs(k - kmh) < diff) { diff = Math.abs(k - kmh); best = z; }
+  }
+  return best;
+}
+
+/* ---------- Builder-state ----------
+   state = { name, blocks: [Step | Repeat] }
+   Step   = { type:'step', label, measure:'time'|'distance', seconds, meters,
+              target:'zone'|'pace'|'speed', zone, pace, speed, delta }   (niet-actieve velden zijn null)
+   Repeat = { type:'repeat', repeat, steps: [Step] }                    (één niveau nesting)          */
+
+class NestingError extends Error {}
+
+function stepToState(st, where) {
+  const bad = msg => { throw new Error(`Stap ${where}: ${msg}`); };
+  if (!st || typeof st !== 'object' || Array.isArray(st)) bad('geen geldige stap.');
+  const hasDur = st.duration != null, hasDist = st.distance != null;
+  if (hasDur === hasDist) bad('geef óf "duration" óf "distance".');
+  const targets = ['speed', 'pace', 'zone'].filter(k => st[k] != null);
+  if (targets.length !== 1) bad('geef precies één van "speed", "pace" of "zone".');
+  const s = {
+    type: 'step', label: st.label == null ? '' : String(st.label), measure: hasDur ? 'time' : 'distance',
+    seconds: null, meters: null, target: targets[0], zone: null, pace: null, speed: null, delta: null,
+  };
+  if (hasDur) {
+    const d = parseDuration(st.duration);
+    if (d != null) s.seconds = d;
+    else if (st.duration === 0 || st.duration === '0' || st.duration === '0:00') s.seconds = 0;
+    else bad(`ongeldige duration "${st.duration}".`);
+  } else {
+    const m = Number(st.distance);
+    if (!isFinite(m)) bad('ongeldige distance.');
+    s.meters = m;
+  }
+  if (s.target === 'speed') {
+    const v = Number(st.speed);
+    if (!isFinite(v)) bad('ongeldige speed.');
+    s.speed = v;
+  } else if (s.target === 'pace') s.pace = String(st.pace);
+  else s.zone = String(st.zone);
+  if (st.delta != null) s.delta = typeof st.delta === 'number' ? st.delta : String(st.delta);
+  return s;
+}
+
+/** Workout-JSON → builder-state. Gooit NestingError bij herhalingen in herhalingen. */
+function workoutToState(w) {
+  if (!w || typeof w !== 'object' || Array.isArray(w)) throw new Error('Workout is geen object.');
+  if (w.steps != null && !Array.isArray(w.steps)) throw new Error('"steps" moet een lijst zijn.');
+  const blocks = (w.steps || []).map((st, i) => {
+    if (st && typeof st === 'object' && st.repeat != null) {
+      if (st.steps != null && !Array.isArray(st.steps)) throw new Error(`Stap ${i + 1}: "steps" moet een lijst zijn.`);
+      const steps = (st.steps || []).map((c, j) => {
+        if (c && typeof c === 'object' && c.repeat != null) {
+          throw new NestingError('Deze workout heeft herhalingen binnen herhalingen. Die kun je alleen in de JSON-weergave bewerken.');
+        }
+        return stepToState(c, `${i + 1}.${j + 1}`);
+      });
+      const n = Number(st.repeat);
+      return { type: 'repeat', repeat: isFinite(n) ? n : 0, steps };
+    }
+    return stepToState(st, String(i + 1));
+  });
+  return { name: w.name == null ? '' : String(w.name), blocks };
+}
+
+function stepFromState(s) {
+  const o = {};
+  if (s.label !== '' && s.label != null) o.label = s.label;
+  if (s.measure === 'distance') o.distance = Number.isFinite(s.meters) ? s.meters : 0;
+  else o.duration = s.seconds > 0 ? fmtTime(s.seconds) : 0;
+  if (s.target === 'speed') o.speed = Number.isFinite(s.speed) ? s.speed : 0;
+  else if (s.target === 'pace') o.pace = s.pace == null ? '' : s.pace;
+  else o.zone = s.zone == null ? '' : s.zone;
+  if (s.delta != null && s.delta !== '') o.delta = s.delta;
+  return o;
+}
+
+/** Builder-state → workout-JSON (hetzelfde schema als altijd). */
+function stateToWorkout(state) {
+  return {
+    name: state.name,
+    steps: state.blocks.map(b => (b.type === 'repeat'
+      ? { repeat: b.repeat, steps: b.steps.map(stepFromState) }
+      : stepFromState(b))),
+  };
+}
+
+/** Valideert per blok via flattenWorkout. Paden zijn 0-gebaseerd: "2" of "2.0". */
+function validateBlocks(state) {
+  const errs = {};
+  const one = (s, path) => {
+    try { flattenWorkout({ name: 'x', steps: [stepFromState(s)] }); }
+    catch (e) { errs[path] = e.message.replace(/^Stap 1: /, ''); }
+  };
+  state.blocks.forEach((b, i) => {
+    if (b.type === 'repeat') {
+      if (!Number.isInteger(b.repeat) || b.repeat < 1 || b.repeat > 100) errs[i] = 'Aantal herhalingen moet 1–100 zijn.';
+      else if (!b.steps.length) errs[i] = 'Voeg minstens één stap toe aan de herhaling.';
+      b.steps.forEach((c, j) => one(c, `${i}.${j}`));
+    } else one(b, String(i));
+  });
+  let global = null, steps = null;
+  try { steps = flattenWorkout(stateToWorkout(state)); } catch (e) { global = e.message; }
+  return { errs, global, steps };
+}
+
+const DEFAULT_STEP = { type: 'step', label: '', measure: 'time', seconds: 300, meters: null,
+  target: 'zone', zone: 'Rustig', pace: null, speed: null, delta: null };
+
+function newStep(prev) { return clone(prev || DEFAULT_STEP); }
+
+function newRepeat() {
+  return { type: 'repeat', repeat: 4, steps: [
+    Object.assign(clone(DEFAULT_STEP), { label: 'Werk', seconds: 180, zone: 'CS' }),
+    Object.assign(clone(DEFAULT_STEP), { label: 'Herstel', seconds: 120, zone: 'Rustig' }),
+  ] };
+}
+
+/** Laatste stapblok (ook binnen een herhaling), om instellingen van over te nemen. */
+function lastStepOf(blocks) {
+  for (let i = blocks.length - 1; i >= 0; i--) {
+    const b = blocks[i];
+    if (b.type !== 'repeat') return b;
+    if (b.steps.length) return b.steps[b.steps.length - 1];
+  }
+  return null;
+}
+
+/** Wissel tijd ↔ afstand; rekent de waarde om met de doelsnelheid. */
+function setMeasure(s, measure, zones) {
+  if (s.measure === measure) return;
+  const v = (baseKmh(stepFromState(s), zones) || 10) / 3.6;
+  if (measure === 'distance') { s.meters = s.seconds > 0 ? Math.max(10, Math.round(s.seconds * v / 10) * 10) : 1000; s.seconds = null; }
+  else { s.seconds = s.meters > 0 ? Math.max(5, Math.round(s.meters / v / 5) * 5) : 300; s.meters = null; }
+  s.measure = measure;
+}
+
+/** Wissel zone / tempo / snelheid; behoudt zo goed mogelijk de snelheid. */
+function setTarget(s, target, zones) {
+  if (s.target === target) return;
+  const kmh = baseKmh(stepFromState(s), zones);
+  s.zone = s.pace = s.speed = null;
+  if (target === 'zone') s.zone = kmh ? nearestZone(kmh, zones) : 'Rustig';
+  else if (target === 'pace') s.pace = kmh ? fmtTime(Math.round(3600 / kmh)) : '5:00';
+  else s.speed = kmh ? round1(kmh) : 10;
+  s.target = target;
+}
+
+/* ---------- Snelheidsprofiel ---------- */
+
+/** Segmenten voor het profiel uit de builder-state; ongeldige blokken worden overgeslagen. */
+function profileSegments(state, zones, range) {
+  const segs = [];
+  let t = 0;
+  const add = (s, path) => {
+    if (segs.length >= 1000) return;
+    let f, kmh;
+    try { f = flattenWorkout({ name: 'x', steps: [stepFromState(s)] })[0]; kmh = resolveSpeed(f.spec, zones, range); }
+    catch (e) { return; }
+    const dur = f.durationS || f.distanceM / (kmh / 3.6);
+    segs.push({ path, t0: t, t1: t + dur, kmh, zone: f.spec.zone || null });
+    t += dur;
+  };
+  state.blocks.forEach((b, i) => {
+    if (b.type !== 'repeat') { add(b, String(i)); return; }
+    const n = Number.isInteger(b.repeat) && b.repeat >= 1 && b.repeat <= 100 ? b.repeat : 1;
+    for (let r = 0; r < n; r++) b.steps.forEach((c, j) => add(c, `${i}.${j}`));
+  });
+  return { segs, total: t };
+}
+
+/** Segmenten uit de platte stappen van flattenWorkout (voor JSON-weergave en sjablonen). */
+function profileFromSteps(steps, zones, range) {
+  const segs = [];
+  let t = 0;
+  for (const f of steps) {
+    let kmh;
+    try { kmh = resolveSpeed(f.spec, zones, range); } catch (e) { continue; }
+    const dur = f.durationS || f.distanceM / (kmh / 3.6);
+    segs.push({ path: null, t0: t, t1: t + dur, kmh, zone: f.spec.zone || null });
+    t += dur;
+  }
+  return { segs, total: t };
+}
+
+/* ---------- Sjablonen ---------- */
+
+/** Intensiteit in een sjabloon: { mode:'zone'|'pace'|'speed', zone, pace, speed }. */
+const intensity = (zone, pace = '', speed = null) => ({ mode: 'zone', zone, pace, speed });
+
+function intensitySpec(v, what) {
+  if (!v || typeof v !== 'object') throw new Error(`${what}: kies een tempo.`);
+  if (v.mode === 'speed') {
+    const s = Number(v.speed);
+    if (!(s > 0 && s <= 30)) throw new Error(`${what}: geef een snelheid tussen 0 en 30 km/u.`);
+    return { speed: round2(s) };
+  }
+  if (v.mode === 'pace') {
+    const p = normalizePace(v.pace || '');
+    if (!parsePace(p)) throw new Error(`${what}: geef een tempo als m:ss.`);
+    return { pace: p };
+  }
+  if (!ZONE_NAMES.includes(v.zone)) throw new Error(`${what}: kies een zone.`);
+  return { zone: v.zone };
+}
+
+function intensityLabel(spec) {
+  if (spec.speed != null) return `${fmtNum(spec.speed)} km/u`;
+  if (spec.pace != null) return `${spec.pace}/km`;
+  return spec.zone;
+}
+
+function intensityKmh(v, zones, what) {
+  const k = baseKmh(intensitySpec(v, what), zones);
+  if (!k) throw new Error(`${what}: de zone heeft geen geldig tempo (zie Instellingen).`);
+  return k;
+}
+
+function chkInt(v, min, max, what) {
+  if (!Number.isInteger(v) || v < min || v > max) throw new Error(`${what}: kies een geheel getal van ${min} t/m ${max}.`);
+  return v;
+}
+function chkSec(v, what) {
+  if (!Number.isInteger(v) || v < 1) throw new Error(`${what}: geef een duur van minstens 1 seconde.`);
+  return v;
+}
+function chkNum(v, min, max, what) {
+  if (typeof v !== 'number' || !isFinite(v) || v < min || v > max) throw new Error(`${what}: kies een getal van ${fmtNum(min)} t/m ${fmtNum(max)}.`);
+  return v;
+}
+function chkMeters(v, what) {
+  if (typeof v !== 'number' || !(v > 0) || v > 100000) throw new Error(`${what}: geef een afstand in meters.`);
+  return Math.round(v);
+}
+
+const tStep = (label, seconds, spec) => Object.assign({ label, duration: fmtTime(seconds) }, spec);
+const dStep = (label, meters, spec) => Object.assign({ label, distance: meters }, spec);
+
+function withWarmup(p, main) {
+  const out = [];
+  if (p.wu && p.wu.on) out.push(tStep('Inlopen', chkSec(p.wu.seconds, 'Inlopen'), intensitySpec(p.wu.int, 'Inlopen')));
+  out.push(...main);
+  if (p.cd && p.cd.on) out.push(tStep('Uitlopen', chkSec(p.cd.seconds, 'Uitlopen'), intensitySpec(p.cd.int, 'Uitlopen')));
+  return out;
+}
+
+/** "1,2,3,2,1" → [1,2,3,2,1] (minuten; decimalen met een punt). */
+function parseMinuteList(str) {
+  const parts = String(str == null ? '' : str).split(/[\s,;\/-]+/).filter(Boolean);
+  if (!parts.length) throw new Error('Werkduren: geef minstens één waarde.');
+  if (parts.length > 50) throw new Error('Werkduren: maximaal 50 waarden.');
+  return parts.map(x => {
+    const v = Number(x);
+    if (!(v > 0 && v <= 180)) throw new Error(`Werkduren: "${x}" is geen geldige duur in minuten.`);
+    return v;
+  });
+}
+
+const P_WARM = { key: 'wu', label: 'Inlopen', type: 'segment', default: { on: true, seconds: 600, int: intensity('Rustig') } };
+const P_COOL = { key: 'cd', label: 'Uitlopen', type: 'segment', default: { on: true, seconds: 300, int: intensity('Rustig') } };
+
+const TEMPLATES = [
+  {
+    id: 'easy', name: 'Duurloop', desc: 'Eén blok op constant tempo.',
+    params: [
+      { key: 'dur', label: 'Duur', type: 'duration', default: 2400 },
+      { key: 'int', label: 'Tempo', type: 'intensity', default: intensity('Rustig') },
+      P_WARM, P_COOL,
+    ],
+    build(p) {
+      const d = chkSec(p.dur, 'Duur'), spec = intensitySpec(p.int, 'Tempo');
+      return { name: `Duurloop ${fmtMin(d)} ${intensityLabel(spec)}`, steps: withWarmup(p, [tStep('Duurloop', d, spec)]) };
+    },
+  },
+  {
+    id: 'int-time', name: 'Intervallen op tijd', desc: 'Herhaling van werk en herstel, beide op tijd.',
+    params: [
+      { key: 'n', label: 'Aantal', type: 'int', min: 1, max: 100, default: 6 },
+      { key: 'work', label: 'Werkduur', type: 'duration', default: 180 },
+      { key: 'workInt', label: 'Werktempo', type: 'intensity', default: intensity('VO2max') },
+      { key: 'rest', label: 'Hersteltijd', type: 'duration', default: 120 },
+      { key: 'restInt', label: 'Hersteltempo', type: 'intensity', default: intensity('Rustig') },
+      P_WARM, P_COOL,
+    ],
+    build(p) {
+      const n = chkInt(p.n, 1, 100, 'Aantal'), work = chkSec(p.work, 'Werkduur'), rest = chkSec(p.rest, 'Hersteltijd');
+      const ws = intensitySpec(p.workInt, 'Werktempo'), rs = intensitySpec(p.restInt, 'Hersteltempo');
+      return {
+        name: `Intervallen ${n}×${fmtMin(work)} ${intensityLabel(ws)}`,
+        steps: withWarmup(p, [{ repeat: n, steps: [tStep('Werk', work, ws), tStep('Herstel', rest, rs)] }]),
+      };
+    },
+  },
+  {
+    id: 'int-dist', name: 'Intervallen op afstand', desc: 'Werk op afstand, herstel op tijd of afstand.',
+    params: [
+      { key: 'n', label: 'Aantal', type: 'int', min: 1, max: 100, default: 5 },
+      { key: 'dist', label: 'Werkafstand', type: 'distance', default: 1000 },
+      { key: 'workInt', label: 'Werktempo', type: 'intensity', default: intensity('CS') },
+      { key: 'rest', label: 'Herstel', type: 'measure', default: { measure: 'time', seconds: 120, meters: 400 } },
+      { key: 'restInt', label: 'Hersteltempo', type: 'intensity', default: intensity('Rustig') },
+      P_WARM, P_COOL,
+    ],
+    build(p) {
+      const n = chkInt(p.n, 1, 100, 'Aantal'), dist = chkMeters(p.dist, 'Werkafstand');
+      const ws = intensitySpec(p.workInt, 'Werktempo'), rs = intensitySpec(p.restInt, 'Hersteltempo');
+      const rest = p.rest && p.rest.measure === 'distance'
+        ? dStep('Herstel', chkMeters(p.rest.meters, 'Herstel'), rs)
+        : tStep('Herstel', chkSec(p.rest && p.rest.seconds, 'Herstel'), rs);
+      return {
+        name: `Intervallen ${n}×${fmtDist(dist)} ${intensityLabel(ws)}`,
+        steps: withWarmup(p, [{ repeat: n, steps: [dStep(fmtDist(dist), dist, ws), rest] }]),
+      };
+    },
+  },
+  {
+    id: 'blocks', name: 'Blokken', desc: 'Lange blokken met een korte pauze.',
+    params: [
+      { key: 'n', label: 'Aantal blokken', type: 'int', min: 1, max: 20, default: 2 },
+      { key: 'dur', label: 'Blokduur', type: 'duration', default: 900 },
+      { key: 'int', label: 'Tempo', type: 'intensity', default: intensity('AeT') },
+      { key: 'pause', label: 'Pauze', type: 'duration', default: 180 },
+      { key: 'pauseInt', label: 'Tempo pauze', type: 'intensity', default: intensity('Rustig') },
+      P_WARM, P_COOL,
+    ],
+    build(p) {
+      const n = chkInt(p.n, 1, 20, 'Aantal blokken'), d = chkSec(p.dur, 'Blokduur'), pause = chkSec(p.pause, 'Pauze');
+      const bs = intensitySpec(p.int, 'Tempo'), ps = intensitySpec(p.pauseInt, 'Tempo pauze');
+      return {
+        name: `Blokken ${n}×${fmtMin(d)} ${intensityLabel(bs)}`,
+        steps: withWarmup(p, [{ repeat: n, steps: [tStep('Blok', d, bs), tStep('Pauze', pause, ps)] }]),
+      };
+    },
+  },
+  {
+    id: 'progressive', name: 'Progressieve duurloop', desc: 'Treden van gelijke duur met oplopende snelheid.',
+    params: [
+      { key: 'dur', label: 'Totale duur', type: 'duration', default: 2700 },
+      { key: 'from', label: 'Starttempo', type: 'intensity', default: intensity('Rustig') },
+      { key: 'to', label: 'Eindtempo', type: 'intensity', default: intensity('AeT') },
+      { key: 'n', label: 'Aantal treden', type: 'int', min: 1, max: 50, default: 5 },
+      P_WARM, P_COOL,
+    ],
+    build(p, zones = DEFAULT_SETTINGS.zones) {
+      const total = chkSec(p.dur, 'Totale duur'), n = chkInt(p.n, 1, 50, 'Aantal treden');
+      if (total < n * 10) throw new Error('Totale duur: minstens 10 seconden per trede.');
+      const v0 = intensityKmh(p.from, zones, 'Starttempo'), v1 = intensityKmh(p.to, zones, 'Eindtempo');
+      const base = Math.floor(total / n), extra = total - base * n;
+      const treads = [];
+      for (let i = 0; i < n; i++) {
+        const v = round1(n === 1 ? v0 : v0 + (v1 - v0) * i / (n - 1));
+        treads.push(tStep(`Trede ${i + 1}/${n}`, base + (i < extra ? 1 : 0), { speed: v }));
+      }
+      return { name: `Progressief ${fmtMin(total)} ${fmtNum(round1(v0))}→${fmtNum(round1(v1))} km/u`, steps: withWarmup(p, treads) };
+    },
+  },
+  {
+    id: 'pyramid', name: 'Piramide', desc: 'Werkduren die op- en aflopen, herstel naar verhouding.',
+    params: [
+      { key: 'list', label: 'Werkduren (minuten)', type: 'list', default: '1,2,3,2,1', hint: 'Gescheiden door komma’s; decimalen met een punt, bv. 1.5' },
+      { key: 'workInt', label: 'Werktempo', type: 'intensity', default: intensity('CS') },
+      { key: 'factor', label: 'Herstel (× werkduur)', type: 'number', min: 0, max: 5, unit: '×', default: 0.5 },
+      { key: 'restInt', label: 'Hersteltempo', type: 'intensity', default: intensity('Rustig') },
+      P_WARM, P_COOL,
+    ],
+    build(p) {
+      const mins = parseMinuteList(p.list), f = chkNum(p.factor, 0, 5, 'Herstel');
+      const ws = intensitySpec(p.workInt, 'Werktempo'), rs = intensitySpec(p.restInt, 'Hersteltempo');
+      const main = [];
+      mins.forEach((m, i) => {
+        const work = Math.max(1, Math.round(m * 60));
+        main.push(tStep(`Werk ${fmtMin(work)}`, work, ws));
+        const rest = Math.round(work * f);
+        if (i < mins.length - 1 && rest >= 1) main.push(tStep('Herstel', rest, rs));
+      });
+      return { name: `Piramide ${mins.map(fmtNum).join('-')}′ ${intensityLabel(ws)}`, steps: withWarmup(p, main) };
+    },
+  },
+  {
+    id: 'ramp', name: 'Ramptest', desc: 'Elke trap iets sneller, tot de maximumsnelheid.',
+    params: [
+      { key: 'start', label: 'Startsnelheid', type: 'speed', default: 10 },
+      { key: 'inc', label: 'Ophoging', type: 'number', min: 0.1, max: 5, unit: 'km/u', default: 0.5 },
+      { key: 'len', label: 'Traplengte', type: 'seconds', min: 10, max: 1200, default: 60 },
+      { key: 'max', label: 'Maximumsnelheid', type: 'speed', default: 18 },
+      P_WARM, P_COOL,
+    ],
+    build(p) {
+      const start = chkNum(p.start, 1, 30, 'Startsnelheid'), inc = chkNum(p.inc, 0.1, 5, 'Ophoging');
+      const len = chkInt(p.len, 10, 1200, 'Traplengte'), max = chkNum(p.max, 1, 30, 'Maximumsnelheid');
+      if (max < start) throw new Error('Maximumsnelheid moet minstens de startsnelheid zijn.');
+      const n = Math.floor((max - start) / inc + 1e-9) + 1;
+      if (n > 200) throw new Error('Te veel treden (meer dan 200): verhoog de ophoging.');
+      const treads = [];
+      for (let k = 0; k < n; k++) {
+        const v = round2(start + k * inc);
+        treads.push(tStep(`Trede ${k + 1} · ${fmtNum(v)} km/u`, len, { speed: v }));
+      }
+      const top = round2(start + (n - 1) * inc);
+      return { name: `Ramptest ${fmtNum(start)}→${fmtNum(top)} km/u (+${fmtNum(inc)}/${len} s)`, steps: withWarmup(p, treads) };
+    },
+  },
+];
+
+function templateDefaults(t) {
+  const p = {};
+  for (const par of t.params) p[par.key] = clone(par.default);
+  return p;
+}
 
 /* ======================= Opslag ======================= */
 
@@ -811,6 +1403,13 @@ function localPause(reason) {
 }
 
 async function userPause() {
+  const walk = settings.pauseSpeed > 0 ? clampSpeed(settings.pauseSpeed, range()) : 0;
+  if (walk) {
+    // Band niet stilzetten maar op wandelsnelheid laten doorlopen.
+    localPause(`band loopt door op ${fmtSpeed(walk)}`);
+    try { await tm.setSpeed(walk); } catch (e) { toast('Pauzesnelheid naar band mislukt: ' + e.message); }
+    return;
+  }
   localPause('');
   try { await tm.pause(); } catch (e) { toast('Pauze naar band mislukt: ' + e.message); }
 }
@@ -960,15 +1559,23 @@ function render() {
 
 /* ---------- Workout-lijsten & editor ---------- */
 
-function fillSelects() {
+const selKey = x => (x.preset ? 'p:' : 'c:') + x.w.name;
+function selectedKey() {
+  const sel = $('selWorkout');
+  return sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].dataset.key : null;
+}
+
+/** Vult de workout-select op Training. Behoudt de selectie op naam (of selecteert `selectKey`). */
+function fillSelects(selectKey) {
   const all = allWorkouts();
-  const prevTrain = $('selWorkout').value, prevEdit = $('selEdit').value;
-  const opts = all.map((x, i) => `<option value="${i}">${escapeHtml(x.w.name)}${x.preset ? ' (standaard)' : ''}</option>`).join('');
-  $('selWorkout').innerHTML = opts;
-  $('selEdit').innerHTML = opts;
-  if (prevTrain && +prevTrain < all.length) $('selWorkout').value = prevTrain;
-  else { const saved = store.get('lb.lastWorkout', 0); if (saved < all.length) $('selWorkout').value = String(saved); }
-  if (prevEdit && +prevEdit < all.length) $('selEdit').value = prevEdit;
+  const sel = $('selWorkout');
+  const cur = selectKey || selectedKey();
+  sel.innerHTML = all.map((x, i) =>
+    `<option value="${i}" data-key="${escapeHtml(selKey(x))}">${escapeHtml(x.w.name)}${x.preset ? ' (standaard)' : ''}</option>`).join('');
+  let idx = cur ? all.findIndex(x => selKey(x) === cur) : -1;
+  if (idx >= 0) { if (store.get('lb.lastWorkout', 0) !== idx) store.set('lb.lastWorkout', idx); }
+  else { const saved = store.get('lb.lastWorkout', 0); idx = saved < all.length ? saved : 0; }
+  sel.value = String(idx);
   updateSummary();
 }
 
@@ -985,57 +1592,613 @@ function updateSummary() {
   if (run.state === 'idle' || run.state === 'finished') render();
 }
 
-function loadEditor() {
-  const sel = allWorkouts()[+$('selEdit').value];
-  $('editor').value = sel ? JSON.stringify(sel.w, null, 2) : '';
-  $('editMsg').textContent = sel && sel.preset ? 'Standaardworkout: opslaan maakt een eigen kopie.' : '';
+/* ---------- Dialoog & toast met actie ---------- */
+
+function askConfirm(msg, okLabel = 'OK', cancelLabel = 'Annuleer') {
+  return new Promise(resolve => {
+    $('modalMsg').textContent = msg;
+    $('modalOk').textContent = okLabel;
+    $('modalCancel').textContent = cancelLabel;
+    $('modal').classList.remove('hidden');
+    const done = v => { $('modal').classList.add('hidden'); $('modalOk').onclick = $('modalCancel').onclick = null; resolve(v); };
+    $('modalOk').onclick = () => done(true);
+    $('modalCancel').onclick = () => done(false);
+  });
 }
 
-function parseEditor() {
-  let w;
-  try { w = JSON.parse($('editor').value); } catch (e) { throw new Error('Geen geldige JSON: ' + e.message); }
-  const steps = flattenWorkout(w);
-  return { w, steps };
+function toastAction(msg, label, fn, ms = 6000) {
+  const el = $('toast');
+  el.textContent = '';
+  const span = document.createElement('span');
+  span.textContent = msg;
+  const b = document.createElement('button');
+  b.className = 'toastbtn'; b.textContent = label;
+  b.addEventListener('click', () => { clearTimeout(toastTimer); el.classList.add('hidden'); fn(); });
+  el.append(span, b);
+  el.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), ms);
 }
 
-function validateEditor() {
+/* ---------- Workoutlijst ---------- */
+
+let libView = 'list'; // list | new | tpl | edit
+
+function showLib(view) {
+  libView = view;
+  for (const v of ['list', 'new', 'tpl', 'edit']) $('lib-' + v).classList.toggle('hidden', v !== view);
+  if (view === 'list') renderWorkoutList();
+  window.scrollTo(0, 0);
+}
+
+function statsText(steps, est) {
+  return `±${fmtTime(est.seconds)} · ±${fmtKm(est.meters)} km · ${steps.length} ${steps.length === 1 ? 'stap' : 'stappen'}`;
+}
+
+function renderWorkoutList() {
+  $('wList').innerHTML = allWorkouts().map((x, i) => {
+    let meta, err = false;
+    try { const steps = flattenWorkout(x.w); meta = statsText(steps, estimateWorkout(steps, settings.zones, range())); }
+    catch (e) { meta = 'Fout: ' + e.message; err = true; }
+    return `<li class="witem">
+      <div class="wname">${escapeHtml(x.w.name)}${x.preset ? '<span class="tag">standaard</span>' : ''}</div>
+      <div class="wmeta num${err ? ' err' : ''}">${escapeHtml(meta)}</div>
+      <div class="actions">
+        <button class="btn small" data-act="edit" data-i="${i}">Bewerken</button>
+        <button class="btn small" data-act="dup" data-i="${i}">Dupliceren</button>
+        ${x.preset ? '' : `<button class="btn small danger" data-act="del" data-i="${i}">Verwijderen</button>`}
+      </div>
+    </li>`;
+  }).join('');
+}
+
+function uniqueName(base) {
+  const names = new Set(allWorkouts().map(x => x.w.name));
+  if (!names.has(base)) return base;
+  for (let i = 2; ; i++) if (!names.has(`${base} ${i}`)) return `${base} ${i}`;
+}
+
+function persistWorkouts(selectKey) {
+  store.set('lb.workouts', customWorkouts);
+  fillSelects(selectKey);
+  if (libView === 'list') renderWorkoutList();
+}
+
+function onListClick(e) {
+  const b = e.target.closest('button[data-act]');
+  if (!b) return;
+  const x = allWorkouts()[+b.dataset.i];
+  if (!x) return;
+  const ci = customWorkouts.indexOf(x.w);
+  if (b.dataset.act === 'edit') {
+    if (x.preset) {
+      const w = clone(x.w);
+      w.name = uniqueName(`${x.w.name} (eigen)`);
+      openEditor(w, null, false);
+    } else openEditor(clone(x.w), ci, false);
+  } else if (b.dataset.act === 'dup') {
+    const w = clone(x.w);
+    w.name = uniqueName(`${x.w.name} (kopie)`);
+    customWorkouts.splice(x.preset ? customWorkouts.length : ci + 1, 0, w);
+    persistWorkouts();
+    toast(`Gekopieerd als "${w.name}".`);
+  } else if (b.dataset.act === 'del' && ci >= 0) {
+    customWorkouts.splice(ci, 1);
+    persistWorkouts();
+    toastAction(`"${x.w.name}" verwijderd.`, 'Ongedaan maken', () => {
+      customWorkouts.splice(Math.min(ci, customWorkouts.length), 0, x.w);
+      persistWorkouts();
+    });
+  }
+}
+
+/* ---------- Editor ---------- */
+
+const ed = { state: null, mode: 'blocks', origIndex: null, baseline: '', notice: null };
+const openBlocks = new WeakSet();
+const pid = path => path.replace('.', '-');
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Opent de editor. origIndex = index in customWorkouts (null = nieuw), isNew = nog nooit opgeslagen. */
+function openEditor(w, origIndex, isNew) {
+  ed.origIndex = origIndex; ed.notice = null;
   try {
-    const { steps } = parseEditor();
-    const est = estimateWorkout(steps, settings.zones, range());
-    $('editMsg').textContent = `✓ Geldig: ${steps.length} stappen, ±${fmtTime(est.seconds)}, ±${fmtKm(est.meters)} km.`;
-    return true;
-  } catch (e) { $('editMsg').textContent = '✗ ' + e.message; return false; }
+    ed.state = workoutToState(w);
+    ed.mode = 'blocks';
+    ed.baseline = isNew ? '' : JSON.stringify(stateToWorkout(ed.state));
+  } catch (e) {
+    ed.state = null; ed.mode = 'json';
+    ed.notice = { kind: 'info', text: e instanceof NestingError ? e.message : 'Deze workout kan niet als blokken worden getoond: ' + e.message };
+    ed.baseline = isNew ? '' : JSON.stringify(w);
+  }
+  $('editor').value = JSON.stringify(w, null, 2);
+  showLib('edit');
+  renderEditor();
+}
+
+function closeEditor() {
+  ed.state = null; ed.baseline = ''; ed.mode = 'blocks'; ed.notice = null;
+  showLib('list');
+}
+
+function editorWorkout() {
+  return ed.mode === 'blocks' ? stateToWorkout(ed.state) : JSON.parse($('editor').value);
+}
+
+function isDirty() {
+  if (libView !== 'edit') return false;
+  let cur;
+  try { cur = JSON.stringify(editorWorkout()); } catch (e) { cur = $('editor').value; }
+  return cur !== ed.baseline;
+}
+
+/** Controle van de hele editor: fouten per blok, naamfout, algemene fout, schatting. */
+function editorCheck() {
+  const r = { errs: {}, global: null, nameErr: null, steps: null, w: null, est: null };
+  if (ed.mode === 'blocks') {
+    const v = validateBlocks(ed.state);
+    r.errs = v.errs; r.steps = v.steps; r.w = stateToWorkout(ed.state);
+    const n = Object.keys(v.errs).length;
+    if (n) r.global = n === 1 ? '1 blok bevat een fout.' : `${n} blokken bevatten fouten.`;
+    else if (v.global && v.global !== '"name" ontbreekt.') r.global = v.global;
+  } else {
+    try { r.w = JSON.parse($('editor').value); } catch (e) { r.global = 'Geen geldige JSON: ' + e.message; }
+    if (r.w) { try { r.steps = flattenWorkout(r.w); } catch (e) { if (e.message !== '"name" ontbreekt.') r.global = e.message; } }
+  }
+  if (r.global === '"steps" ontbreekt of is leeg.') r.global = 'Voeg minstens één stap toe.';
+  if (r.w && typeof r.w === 'object') {
+    const name = typeof r.w.name === 'string' ? r.w.name.trim() : '';
+    if (!name) r.nameErr = 'Geef de workout een naam.';
+    else {
+      const final = PRESETS.some(p => p.name === name) ? name + ' (eigen)' : name;
+      if (customWorkouts.some((x, i) => x.name === final && i !== ed.origIndex)) r.nameErr = `Er bestaat al een eigen workout met de naam "${final}".`;
+    }
+  }
+  if (r.steps && !r.global) {
+    try { r.est = estimateWorkout(r.steps, settings.zones, range()); } catch (e) { r.global = e.message; }
+  }
+  r.ok = !r.global && !r.nameErr && !Object.keys(r.errs).length && !!r.steps;
+  return r;
+}
+
+function renderEditor() {
+  const json = ed.mode === 'json';
+  $('edModeBlocks').classList.toggle('on', !json);
+  $('edModeJson').classList.toggle('on', json);
+  $('edBlocksWrap').classList.toggle('hidden', json);
+  $('edJsonWrap').classList.toggle('hidden', !json);
+  $('edName').classList.toggle('hidden', json);
+  const n = $('edNotice');
+  n.classList.toggle('hidden', !ed.notice);
+  if (ed.notice) { n.textContent = ed.notice.text; n.className = 'banner' + (ed.notice.kind === 'info' ? ' info' : ''); }
+  if (!json) { $('edName').value = ed.state.name; renderBlocks(); }
+  refreshEditor();
+}
+
+function segBtn(act, v, label, cur, extra = '') {
+  return `<button data-act="${act}" data-v="${v}" class="${v === cur ? 'on' : ''}" ${extra}>${label}</button>`;
+}
+
+/** Keuze zone / tempo / snelheid (gedeeld door stapblok en sjabloonformulier). */
+function targetHtml(mode, zone, pace, speed, a) {
+  let inner;
+  if (mode === 'zone') {
+    inner = `<div class="seg zones">${ZONE_NAMES.map(z => segBtn(a.zone, z, z, zone, `style="--zc:${ZONE_COLORS[z]}"`)).join('')}</div>`;
+  } else if (mode === 'pace') {
+    inner = `<div class="fieldrow"><input ${a.pace} inputmode="decimal" placeholder="m:ss" value="${escapeHtml(pace == null ? '' : pace)}" aria-label="Tempo"><span class="unit">min/km</span></div>`;
+  } else {
+    inner = `<div class="fieldrow"><input ${a.speed} inputmode="decimal" value="${speed == null || !isFinite(speed) ? '' : String(speed).replace('.', ',')}" aria-label="Snelheid"><span class="unit">km/u</span></div>`;
+  }
+  return `<div class="seg">${segBtn(a.mode, 'zone', 'Zone', mode)}${segBtn(a.mode, 'pace', 'Tempo', mode)}${segBtn(a.mode, 'speed', 'Snelheid', mode)}</div>${inner}`;
+}
+
+function durHtml(seconds, attrMin, attrSec) {
+  const ok = Number.isFinite(seconds);
+  return `<div class="fieldrow">
+    <input class="short" ${attrMin} inputmode="numeric" value="${ok ? Math.floor(seconds / 60) : ''}" aria-label="Minuten"><span class="unit">min</span>
+    <input class="short" ${attrSec} inputmode="numeric" value="${ok ? String(seconds % 60).padStart(2, '0') : ''}" aria-label="Seconden"><span class="unit">s</span>
+  </div>`;
+}
+
+const fmtDelta = d => (d == null ? '' : typeof d === 'number' ? (d > 0 ? '+' : '') + String(d).replace('.', ',') : String(d));
+
+function blockHtml(b, path, idx, count) {
+  const open = openBlocks.has(b), p = pid(path);
+  const head = `<div class="bhead">
+      <button class="bsum" data-act="toggle" aria-expanded="${open}"><span class="chev">${open ? '▾' : '▸'}</span>
+        <span class="btxt"><span id="sum-${p}"></span><small id="sub-${p}"></small></span></button>
+      <button class="btn iconbtn" data-act="up" ${idx === 0 ? 'disabled' : ''} aria-label="Omhoog">↑</button>
+      <button class="btn iconbtn" data-act="down" ${idx === count - 1 ? 'disabled' : ''} aria-label="Omlaag">↓</button>
+    </div><div class="berr hidden" id="err-${p}"></div>`;
+  const foot = `<div class="actions"><button class="btn small" data-act="dup">Dupliceren</button><button class="btn small danger" data-act="del">Verwijderen</button></div>`;
+  if (b.type === 'repeat') {
+    const kids = b.steps.map((c, j) => blockHtml(c, `${path}.${j}`, j, b.steps.length)).join('');
+    return `<div class="block repeat" data-path="${path}" id="blk-${p}">${head}
+      <div class="bbody${open ? '' : ' hidden'}">
+        <div class="fieldrow"><span class="unit" style="flex:1">Aantal keer</span><div class="stepper">
+          <button class="btn iconbtn" data-act="rep" data-v="-1" aria-label="Minder">−</button>
+          <input data-f="repeat" inputmode="numeric" value="${escapeHtml(b.repeat)}" aria-label="Aantal herhalingen">
+          <button class="btn iconbtn" data-act="rep" data-v="1" aria-label="Meer">+</button></div></div>
+        <div class="children">${kids || '<p class="muted">Nog geen stappen in deze herhaling.</p>'}</div>
+        <div class="addrow one"><button class="btn small" data-act="addchild">+ Stap in herhaling</button></div>
+        ${foot}
+      </div></div>`;
+  }
+  const s = b;
+  return `<div class="block" data-path="${path}" id="blk-${p}">${head}
+    <div class="bbody${open ? '' : ' hidden'}">
+      <input data-f="label" value="${escapeHtml(s.label)}" placeholder="Label (bv. Inlopen)" aria-label="Label">
+      <div class="seg">${segBtn('measure', 'time', 'Tijd', s.measure)}${segBtn('measure', 'distance', 'Afstand', s.measure)}</div>
+      ${s.measure === 'distance'
+        ? `<div class="fieldrow"><input data-f="meters" inputmode="numeric" value="${Number.isFinite(s.meters) ? s.meters : ''}" aria-label="Meters"><span class="unit">meter</span></div>`
+        : durHtml(s.seconds, 'data-f="min"', 'data-f="sec"')}
+      ${targetHtml(s.target, s.zone, s.pace, s.speed, { mode: 'target', zone: 'zone', pace: 'data-f="pace"', speed: 'data-f="speed"' })}
+      <div class="fieldrow"><span class="unit" style="flex:1">Delta (optioneel)</span><div class="stepper">
+        <button class="btn iconbtn" data-act="delta" data-v="-0.1" aria-label="Delta lager">−</button>
+        <input data-f="delta" value="${escapeHtml(fmtDelta(s.delta))}" placeholder="0" aria-label="Delta in km/u">
+        <button class="btn iconbtn" data-act="delta" data-v="0.1" aria-label="Delta hoger">+</button></div><span class="unit">km/u</span></div>
+      <div class="resolved num" id="res-${p}"></div>
+      ${foot}
+    </div></div>`;
+}
+
+function renderBlocks() {
+  const bl = ed.state.blocks;
+  $('edBlocks').innerHTML = bl.length
+    ? bl.map((b, i) => blockHtml(b, String(i), i, bl.length)).join('')
+    : '<p class="muted">Nog geen blokken. Voeg hieronder een stap of herhaling toe.</p>';
+}
+
+function blockAt(path) {
+  const [i, j] = path.split('.').map(Number);
+  const top = ed.state.blocks;
+  return j == null || isNaN(j) ? { list: top, idx: i, node: top[i] } : { list: top[i].steps, idx: j, node: top[i].steps[j] };
+}
+
+function stepSummary(s) {
+  const what = s.measure === 'distance'
+    ? (s.meters > 0 ? fmtDist(s.meters) : '? m')
+    : (s.seconds > 0 ? fmtTime(s.seconds) : '?:??');
+  let tgt = s.target === 'zone' ? s.zone : s.target === 'pace' ? `${s.pace}/km` : `${fmtNum(s.speed)} km/u`;
+  if (typeof s.delta === 'number' && s.delta) tgt += ` ${s.delta > 0 ? '+' : ''}${fmtNum(s.delta)}`;
+  return `${what} · ${tgt}`;
+}
+
+function blockColor(b) {
+  if (b.type === 'repeat') return REPEAT_COLOR;
+  return b.target === 'zone' && ZONE_COLORS[b.zone] ? ZONE_COLORS[b.zone] : FREE_COLOR;
+}
+
+/** Werkt alles bij dat afhangt van de invoer, zonder de blokken opnieuw op te bouwen (focus blijft). */
+function refreshEditor() {
+  const R = range(), Z = settings.zones;
+  const r = editorCheck();
+  let prof;
+  if (ed.mode === 'blocks') {
+    const visit = (b, path) => {
+      const p = pid(path), msg = r.errs[path];
+      const blk = $('blk-' + p);
+      if (!blk) return;
+      blk.classList.toggle('err', !!msg);
+      blk.style.borderLeftColor = blockColor(b);
+      const errEl = $('err-' + p);
+      errEl.textContent = msg ? cap(msg) : '';
+      errEl.classList.toggle('hidden', !msg);
+      if (b.type === 'repeat') {
+        $('sum-' + p).textContent = `Herhaling ${b.repeat}×`;
+        $('sub-' + p).textContent = b.steps.length ? b.steps.map(c => c.label || 'Stap').join(' + ') : 'leeg';
+        b.steps.forEach((c, j) => visit(c, `${path}.${j}`));
+        return;
+      }
+      $('sum-' + p).textContent = b.label || 'Stap';
+      $('sub-' + p).textContent = stepSummary(b);
+      const res = $('res-' + p);
+      if (msg) { res.textContent = ''; return; }
+      try {
+        const spec = speedSpecOf(stepFromState(b));
+        const kmh = resolveSpeed(spec, Z, R);
+        const raw = (baseKmh(spec, Z) || 0) + (Number(spec.delta) || 0);
+        res.textContent = `→ ${fmtPace(kmh)} min/km · ${fmtSpeed(kmh)}${Math.abs(raw - kmh) > 0.051 ? ' (begrensd door band)' : ''}`;
+      } catch (e) { res.textContent = e.message; }
+    };
+    ed.state.blocks.forEach((b, i) => visit(b, String(i)));
+    prof = profileSegments(ed.state, Z, R);
+  } else {
+    prof = r.steps ? profileFromSteps(r.steps, Z, R) : { segs: [], total: 0 };
+  }
+  $('edStats').textContent = r.est ? statsText(r.steps, r.est) : (prof.total ? `±${fmtTime(prof.total)} (nog niet geldig)` : 'Nog niet geldig');
+  $('edNameErr').textContent = r.nameErr || '';
+  $('edNameErr').classList.toggle('hidden', !r.nameErr || ed.mode === 'json');
+  const g = r.global || (ed.mode === 'json' ? r.nameErr : null);
+  $('edGlobal').textContent = g || '';
+  $('edGlobal').classList.toggle('hidden', !g);
+  $('edProfile').innerHTML = profileHtml(prof);
+  $('edSave').disabled = !r.ok;
+  return r;
+}
+
+function profileHtml(prof) {
+  const { segs, total } = prof;
+  if (!segs.length || !(total > 0)) return '<div class="muted">Nog geen snelheidsprofiel.</div>';
+  const W = 1000, H = 100;
+  const speeds = segs.map(s => s.kmh);
+  const lo = Math.max(0, Math.floor(Math.min(...speeds)) - 1), hi = Math.ceil(Math.max(...speeds) + 0.3);
+  const rects = segs.map(s => {
+    const x = s.t0 / total * W, w = Math.max((s.t1 - s.t0) / total * W, 1);
+    const h = Math.max(3, (s.kmh - lo) / (hi - lo) * H);
+    const fill = s.zone && ZONE_COLORS[s.zone] ? ZONE_COLORS[s.zone] : FREE_COLOR;
+    return `<rect x="${x.toFixed(2)}" y="${(H - h).toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" fill="${fill}"`
+      + ` stroke="#12161c" stroke-width="1" vector-effect="non-scaling-stroke"${s.path != null ? ` data-path="${s.path}"` : ''}/>`;
+  }).join('');
+  return `<div class="pwrap"><div class="ylab num"><span>${hi}</span><span>${lo}</span></div>
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Snelheidsprofiel">${rects}</svg></div>
+    <div class="xlab num"><span>0:00</span><span>km/u over tijd</span><span>${fmtTime(total)}</span></div>`;
+}
+
+function jumpToBlock(path) {
+  const [i, j] = path.split('.');
+  const top = ed.state.blocks[+i];
+  if (!top) return;
+  openBlocks.add(top);
+  if (j != null && top.steps && top.steps[+j]) openBlocks.add(top.steps[+j]);
+  renderBlocks(); refreshEditor();
+  const el = $('blk-' + pid(path));
+  if (!el) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+}
+
+function onBlocksClick(e) {
+  const btn = e.target.closest('[data-act]');
+  if (!btn || btn.disabled) return;
+  const el = btn.closest('[data-path]');
+  if (!el) return;
+  const { list, idx, node } = blockAt(el.dataset.path);
+  const Z = settings.zones, v = btn.dataset.v;
+  switch (btn.dataset.act) {
+    case 'toggle': if (openBlocks.has(node)) openBlocks.delete(node); else openBlocks.add(node); break;
+    case 'up': if (idx > 0) [list[idx - 1], list[idx]] = [list[idx], list[idx - 1]]; break;
+    case 'down': if (idx < list.length - 1) [list[idx + 1], list[idx]] = [list[idx], list[idx + 1]]; break;
+    case 'dup': { const c = clone(node); list.splice(idx + 1, 0, c); openBlocks.add(c); break; }
+    case 'del':
+      list.splice(idx, 1);
+      toastAction('Blok verwijderd.', 'Ongedaan maken', () => {
+        if (libView !== 'edit' || ed.mode !== 'blocks') return;
+        list.splice(Math.min(idx, list.length), 0, node);
+        renderBlocks(); refreshEditor();
+      });
+      break;
+    case 'measure': setMeasure(node, v, Z); break;
+    case 'target': setTarget(node, v, Z); break;
+    case 'zone': node.zone = v; break;
+    case 'rep': node.repeat = Math.min(100, Math.max(1, (Number.isInteger(node.repeat) ? node.repeat : 1) + Number(v))); break;
+    case 'delta': {
+      const d = round1((typeof node.delta === 'number' ? node.delta : 0) + Number(v));
+      node.delta = d === 0 ? null : d;
+      break;
+    }
+    case 'addchild': { const c = newStep(node.steps[node.steps.length - 1]); node.steps.push(c); openBlocks.add(c); break; }
+    default: return;
+  }
+  renderBlocks(); refreshEditor();
+}
+
+function intOr0(v) {
+  const n = parseNum(v);
+  return Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0;
+}
+
+function onBlocksInput(e) {
+  const inp = e.target.closest('[data-f]');
+  if (!inp) return;
+  const el = inp.closest('[data-path]');
+  const { node } = blockAt(el.dataset.path);
+  const f = inp.dataset.f, val = inp.value;
+  if (f === 'label') node.label = val;
+  else if (f === 'min' || f === 'sec') {
+    node.seconds = intOr0(el.querySelector('[data-f="min"]').value) * 60 + intOr0(el.querySelector('[data-f="sec"]').value);
+  } else if (f === 'meters') { const n = parseNum(val); node.meters = Number.isFinite(n) ? n : 0; }
+  else if (f === 'pace') node.pace = normalizePace(val);
+  else if (f === 'speed') { const n = parseNum(val); node.speed = Number.isFinite(n) ? n : 0; }
+  else if (f === 'delta') {
+    const t = val.trim();
+    if (!t) node.delta = null;
+    else { const n = parseNum(t); node.delta = Number.isFinite(n) ? n : t; }
+  } else if (f === 'repeat') { const n = parseNum(val); node.repeat = Number.isFinite(n) ? n : 0; }
+  refreshEditor();
+}
+
+function addBlock(kind) {
+  const bl = ed.state.blocks;
+  const b = kind === 'repeat' ? newRepeat() : newStep(lastStepOf(bl));
+  bl.push(b);
+  openBlocks.add(b);
+  renderBlocks(); refreshEditor();
+  const el = $('blk-' + (bl.length - 1));
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function setEditorMode(mode) {
+  if (mode === ed.mode) return;
+  if (mode === 'json') {
+    $('editor').value = JSON.stringify(stateToWorkout(ed.state), null, 2);
+    ed.mode = 'json'; ed.notice = null;
+  } else {
+    let w;
+    try { w = JSON.parse($('editor').value); }
+    catch (e) { ed.notice = { kind: 'err', text: 'Ongeldige JSON; los dit eerst op voordat je teruggaat naar blokken. ' + e.message }; renderEditor(); return; }
+    try { ed.state = workoutToState(w); }
+    catch (e) { ed.notice = { kind: e instanceof NestingError ? 'info' : 'err', text: e instanceof NestingError ? e.message : 'Kan niet als blokken tonen: ' + e.message }; renderEditor(); return; }
+    ed.mode = 'blocks'; ed.notice = null;
+  }
+  renderEditor();
 }
 
 function saveEditor() {
-  let w;
-  try { ({ w } = parseEditor()); } catch (e) { $('editMsg').textContent = '✗ ' + e.message; return; }
+  const r = refreshEditor();
+  if (!r.ok) return;
+  const w = r.w;
+  w.name = w.name.trim();
   if (PRESETS.some(p => p.name === w.name)) w.name += ' (eigen)';
-  const i = customWorkouts.findIndex(x => x.name === w.name);
-  if (i >= 0) customWorkouts[i] = w; else customWorkouts.push(w);
-  store.set('lb.workouts', customWorkouts);
-  fillSelects();
-  const idx = allWorkouts().findIndex(x => !x.preset && x.w.name === w.name);
-  $('selEdit').value = String(idx);
-  loadEditor();
-  $('editMsg').textContent = `✓ Opgeslagen als "${w.name}".`;
+  const oldName = ed.origIndex != null && customWorkouts[ed.origIndex] ? customWorkouts[ed.origIndex].name : null;
+  const keep = oldName != null && selectedKey() === 'c:' + oldName ? 'c:' + w.name : undefined;
+  if (ed.origIndex != null && customWorkouts[ed.origIndex]) customWorkouts[ed.origIndex] = w;
+  else customWorkouts.push(w);
+  closeEditor();
+  persistWorkouts(keep);
+  toast(`Opgeslagen: "${w.name}".`);
 }
 
-function deleteEditor() {
-  const sel = allWorkouts()[+$('selEdit').value];
-  if (!sel || sel.preset) { $('editMsg').textContent = 'Standaardworkouts kun je niet verwijderen.'; return; }
-  customWorkouts = customWorkouts.filter(x => x !== sel.w);
-  store.set('lb.workouts', customWorkouts);
-  $('selEdit').value = '0';
-  fillSelects(); loadEditor();
-  $('editMsg').textContent = 'Verwijderd.';
+async function cancelEditor() {
+  if (isDirty() && !(await askConfirm('Je wijzigingen zijn niet opgeslagen. Weggooien?', 'Weggooien', 'Verder bewerken'))) return;
+  closeEditor();
+}
+
+/** Voor tabwissel: true als we weg mogen. */
+async function confirmLeaveEditor() {
+  if (!isDirty()) return true;
+  if (!(await askConfirm('Je wijzigingen zijn niet opgeslagen. Weggooien?', 'Weggooien', 'Verder bewerken'))) return false;
+  closeEditor();
+  return true;
+}
+
+/* ---------- Sjablonen ---------- */
+
+let tpl = null; // { t, p }
+
+function renderTemplateList() {
+  $('tplList').innerHTML = TEMPLATES.map(t =>
+    `<button class="choice" data-tpl="${t.id}"><b>${escapeHtml(t.name)}</b><span>${escapeHtml(t.desc)}</span></button>`).join('');
+}
+
+function openTemplate(id) {
+  const t = TEMPLATES.find(x => x.id === id);
+  if (!t) return;
+  tpl = { t, p: templateDefaults(t) };
+  $('tplTitle').textContent = t.name;
+  showLib('tpl');
+  renderTplForm();
+}
+
+const intObj = par => (par.type === 'segment' ? tpl.p[par.key].int : tpl.p[par.key]);
+
+function intensityFieldHtml(v) {
+  return targetHtml(v.mode, v.zone, v.pace, v.speed, { mode: 'imode', zone: 'izone', pace: 'data-sub="pace"', speed: 'data-sub="speed"' })
+    + '<div class="resolved num" data-ires></div>';
+}
+
+function paramHtml(par) {
+  const v = tpl.p[par.key];
+  const val = x => (x == null || (typeof x === 'number' && !isFinite(x)) ? '' : String(x).replace('.', ','));
+  let inner;
+  switch (par.type) {
+    case 'int':
+      inner = `<div class="stepper"><button class="btn iconbtn" data-act="inc" data-v="-1" aria-label="Minder">−</button>
+        <input data-sub="val" inputmode="numeric" value="${val(v)}" aria-label="${escapeHtml(par.label)}">
+        <button class="btn iconbtn" data-act="inc" data-v="1" aria-label="Meer">+</button></div>`;
+      break;
+    case 'duration': inner = durHtml(v, 'data-sub="min"', 'data-sub="sec"'); break;
+    case 'distance':
+      inner = `<div class="fieldrow"><input data-sub="val" inputmode="numeric" value="${val(v)}"><span class="unit">meter</span></div>`; break;
+    case 'speed':
+      inner = `<div class="fieldrow"><input data-sub="val" inputmode="decimal" value="${val(v)}"><span class="unit">km/u</span></div>`; break;
+    case 'number':
+      inner = `<div class="fieldrow"><input data-sub="val" inputmode="decimal" value="${val(v)}"><span class="unit">${escapeHtml(par.unit || '')}</span></div>`; break;
+    case 'seconds':
+      inner = `<div class="fieldrow"><input data-sub="val" inputmode="numeric" value="${val(v)}"><span class="unit">s</span></div>`; break;
+    case 'list':
+      inner = `<input data-sub="raw" inputmode="decimal" value="${escapeHtml(v)}">${par.hint ? `<div class="hint">${escapeHtml(par.hint)}</div>` : ''}`; break;
+    case 'intensity': inner = intensityFieldHtml(v); break;
+    case 'measure':
+      inner = `<div class="seg">${segBtn('measure', 'time', 'Tijd', v.measure)}${segBtn('measure', 'distance', 'Afstand', v.measure)}</div>`
+        + (v.measure === 'distance'
+          ? `<div class="fieldrow"><input data-sub="meters" inputmode="numeric" value="${val(v.meters)}"><span class="unit">meter</span></div>`
+          : durHtml(v.seconds, 'data-sub="min"', 'data-sub="sec"'));
+      break;
+    case 'segment':
+      return `<div class="pfield" data-k="${par.key}">
+        <label class="check inline"><input type="checkbox" data-sub="on" ${v.on ? 'checked' : ''}> ${escapeHtml(par.label)}</label>
+        ${v.on ? durHtml(v.seconds, 'data-sub="min"', 'data-sub="sec"') + intensityFieldHtml(v.int) : ''}</div>`;
+    default: inner = '';
+  }
+  return `<div class="pfield" data-k="${par.key}"><label class="f">${escapeHtml(par.label)}</label>${inner}</div>`;
+}
+
+function renderTplForm() {
+  $('tplForm').innerHTML = tpl.t.params.map(paramHtml).join('');
+  refreshTpl();
+}
+
+function refreshTpl() {
+  const R = range(), Z = settings.zones;
+  // Resulterend tempo bij elke intensiteit
+  for (const field of $('tplForm').querySelectorAll('[data-k]')) {
+    const out = field.querySelector('[data-ires]');
+    if (!out) continue;
+    const par = tpl.t.params.find(p => p.key === field.dataset.k);
+    try { const k = resolveSpeed(intensitySpec(intObj(par), par.label), Z, R); out.textContent = `→ ${fmtPace(k)} min/km · ${fmtSpeed(k)}`; }
+    catch (e) { out.textContent = ''; }
+  }
+  try {
+    const w = tpl.t.build(tpl.p, Z);
+    const steps = flattenWorkout(w);
+    const est = estimateWorkout(steps, Z, R);
+    $('tplOut').innerHTML = `<div class="k">Resultaat</div><div class="wname">${escapeHtml(w.name)}</div>
+      <div class="wmeta num">${escapeHtml(statsText(steps, est))}</div>${profileHtml(profileFromSteps(steps, Z, R))}`;
+    $('tplOpen').disabled = false;
+  } catch (e) {
+    $('tplOut').innerHTML = `<div class="berr">${escapeHtml(e.message)}</div>`;
+    $('tplOpen').disabled = true;
+  }
+}
+
+function onTplClick(e) {
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  const field = btn.closest('[data-k]');
+  const par = tpl.t.params.find(p => p.key === field.dataset.k);
+  const v = btn.dataset.v;
+  if (btn.dataset.act === 'inc') {
+    const cur = Number.isInteger(tpl.p[par.key]) ? tpl.p[par.key] : par.default;
+    tpl.p[par.key] = Math.min(par.max, Math.max(par.min, cur + Number(v)));
+  } else if (btn.dataset.act === 'imode') {
+    const o = intObj(par);
+    const k = (() => { try { return baseKmh(intensitySpec(o, ''), settings.zones); } catch (err) { return null; } })();
+    if (v === 'pace' && !parsePace(normalizePace(o.pace || ''))) o.pace = k ? fmtTime(Math.round(3600 / k)) : '5:00';
+    if (v === 'speed' && !(Number(o.speed) > 0)) o.speed = k ? round1(k) : 10;
+    o.mode = v;
+  } else if (btn.dataset.act === 'izone') intObj(par).zone = v;
+  else if (btn.dataset.act === 'measure') tpl.p[par.key].measure = v;
+  else return;
+  renderTplForm();
+}
+
+function onTplInput(e) {
+  const inp = e.target, sub = inp.dataset.sub;
+  const field = inp.closest('[data-k]');
+  if (!sub || !field) return;
+  if ((sub === 'on') !== (e.type === 'change')) return; // checkbox via change, tekstvelden via input
+  const par = tpl.t.params.find(p => p.key === field.dataset.k);
+  const k = par.key;
+  if (sub === 'on') { tpl.p[k].on = inp.checked; renderTplForm(); return; }
+  if (sub === 'val') tpl.p[k] = parseNum(inp.value);
+  else if (sub === 'raw') tpl.p[k] = inp.value;
+  else if (sub === 'min' || sub === 'sec') {
+    const mm = parseNum(field.querySelector('[data-sub="min"]').value), ss = parseNum(field.querySelector('[data-sub="sec"]').value);
+    const secs = (Number.isFinite(mm) ? mm : 0) * 60 + (Number.isFinite(ss) ? ss : 0);
+    const total = Number.isFinite(secs) ? Math.round(secs) : NaN;
+    if (par.type === 'duration') tpl.p[k] = total; else tpl.p[k].seconds = total;
+  } else if (sub === 'meters') tpl.p[k].meters = parseNum(inp.value);
+  else if (sub === 'pace') intObj(par).pace = normalizePace(inp.value);
+  else if (sub === 'speed') intObj(par).speed = parseNum(inp.value);
+  refreshTpl();
 }
 
 function importFile(file) {
   const reader = new FileReader();
   reader.onload = () => {
     let data;
-    try { data = JSON.parse(reader.result); } catch (e) { $('editMsg').textContent = '✗ Geen geldige JSON.'; return; }
+    try { data = JSON.parse(reader.result); } catch (e) { toast('Import mislukt: geen geldige JSON.'); return; }
     const list = Array.isArray(data) ? data : [data];
     let ok = 0; const errs = [];
     for (const w of list) {
@@ -1047,9 +2210,8 @@ function importFile(file) {
         ok++;
       } catch (e) { errs.push(`${w && w.name ? w.name : '?'}: ${e.message}`); }
     }
-    store.set('lb.workouts', customWorkouts);
-    fillSelects();
-    $('editMsg').textContent = `${ok} geïmporteerd.` + (errs.length ? ' Fouten: ' + errs.join(' | ') : '');
+    persistWorkouts();
+    toast(`${ok} geïmporteerd.` + (errs.length ? ' Fouten: ' + errs.join(' | ') : ''), errs.length ? 8000 : 4000);
   };
   reader.readAsText(file);
 }
@@ -1069,6 +2231,7 @@ function loadSettingsUI() {
   for (const z of ZONE_NAMES) $('z' + z).value = settings.zones[z];
   $('sAdjust').value = String(settings.adjust).replace('.', ',');
   $('sMax').value = String(settings.maxSpeed).replace('.', ',');
+  $('sPause').value = String(settings.pauseSpeed).replace('.', ',');
   $('sStopEnd').checked = !!settings.stopAtEnd;
   $('sBeep').checked = !!settings.beep;
   $('sAcceptAll').checked = !!settings.acceptAll;
@@ -1084,6 +2247,7 @@ function saveSettingsUI() {
   const num = s => parseFloat(String(s).replace(',', '.'));
   const a = num($('sAdjust').value); if (a > 0 && a <= 2) settings.adjust = a;
   const m = num($('sMax').value); if (m >= 3 && m <= 30) settings.maxSpeed = m;
+  const ps = num($('sPause').value); if (ps === 0 || (ps >= 0.5 && ps <= 8)) settings.pauseSpeed = ps;
   settings.stopAtEnd = $('sStopEnd').checked;
   settings.beep = $('sBeep').checked;
   settings.acceptAll = $('sAcceptAll').checked;
@@ -1146,9 +2310,17 @@ function confirmDisconnect() {
 
 function init() {
   // Tabs
-  document.querySelectorAll('nav.tabs button').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('nav.tabs button').forEach(btn => btn.addEventListener('click', async () => {
+    const current = document.querySelector('nav.tabs button.active');
+    if (current === btn) return;
+    if (current && current.dataset.tab === 'lib' && !(await confirmLeaveEditor())) return;
     document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('active', b === btn));
     document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + btn.dataset.tab));
+    if (btn.dataset.tab === 'lib') {
+      if (libView === 'list') renderWorkoutList();
+      else if (libView === 'edit') refreshEditor();
+      else if (libView === 'tpl') refreshTpl();
+    }
   }));
 
   $('btnConnect').addEventListener('click', onConnectClick);
@@ -1165,17 +2337,35 @@ function init() {
   $('btnSkip').addEventListener('click', () => advance(true));
   $('selWorkout').addEventListener('change', () => { store.set('lb.lastWorkout', +$('selWorkout').value); updateSummary(); });
 
-  $('selEdit').addEventListener('change', loadEditor);
-  $('btnNew').addEventListener('click', () => {
-    $('editor').value = JSON.stringify({ name: 'Nieuwe workout', steps: [
-      { label: 'Inlopen', duration: '10:00', zone: 'Rustig' },
-      { repeat: 4, steps: [{ label: 'Blok', duration: '4:00', zone: 'CS' }, { label: 'Herstel', duration: '2:00', speed: 9 }] },
-      { label: 'Uitlopen', duration: '5:00', zone: 'Rustig' } ] }, null, 2);
-    $('editMsg').textContent = 'Pas aan en druk op Opslaan.';
+  // Workouts: lijst
+  $('wList').addEventListener('click', onListClick);
+  $('btnNew').addEventListener('click', () => showLib('new'));
+  // Nieuw / sjablonen
+  renderTemplateList();
+  $('newBack').addEventListener('click', () => showLib('list'));
+  $('newBlank').addEventListener('click', () => openEditor({ name: uniqueName('Nieuwe workout'), steps: [] }, null, true));
+  $('tplList').addEventListener('click', e => { const b = e.target.closest('[data-tpl]'); if (b) openTemplate(b.dataset.tpl); });
+  $('tplBack').addEventListener('click', () => showLib('new'));
+  $('tplForm').addEventListener('click', onTplClick);
+  $('tplForm').addEventListener('input', onTplInput);
+  $('tplForm').addEventListener('change', onTplInput);
+  $('tplOpen').addEventListener('click', () => {
+    try { const w = tpl.t.build(tpl.p, settings.zones); w.name = uniqueName(w.name); openEditor(w, null, true); }
+    catch (e) { toast(e.message); }
   });
-  $('btnValidate').addEventListener('click', validateEditor);
-  $('btnSave').addEventListener('click', saveEditor);
-  $('btnDelete').addEventListener('click', deleteEditor);
+  // Editor
+  $('edName').addEventListener('input', () => { ed.state.name = $('edName').value; refreshEditor(); });
+  $('edBlocks').addEventListener('click', onBlocksClick);
+  $('edBlocks').addEventListener('input', onBlocksInput);
+  $('edProfile').addEventListener('click', e => { const r = e.target.closest('rect[data-path]'); if (r && ed.mode === 'blocks') jumpToBlock(r.dataset.path); });
+  $('edAddStep').addEventListener('click', () => addBlock('step'));
+  $('edAddRepeat').addEventListener('click', () => addBlock('repeat'));
+  $('edModeBlocks').addEventListener('click', () => setEditorMode('blocks'));
+  $('edModeJson').addEventListener('click', () => setEditorMode('json'));
+  $('editor').addEventListener('input', refreshEditor);
+  $('edSave').addEventListener('click', saveEditor);
+  $('edCancel').addEventListener('click', cancelEditor);
+  window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
   $('fileImport').addEventListener('change', e => { if (e.target.files[0]) importFile(e.target.files[0]); e.target.value = ''; });
   $('btnExport').addEventListener('click', () => copyText(JSON.stringify(customWorkouts, null, 2), 'Eigen workouts'));
 
@@ -1193,7 +2383,7 @@ function init() {
 
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (run.state === 'running' || run.state === 'paused')) keepAwake(); });
 
-  fillSelects(); loadEditor();
+  fillSelects(); renderWorkoutList();
   if (!navigator.bluetooth) banner('Deze browser heeft geen Bluetooth-toegang. Open deze pagina in Bluefy.', 'info');
   log(`Klaar. Bluetooth ${navigator.bluetooth ? 'beschikbaar' : 'NIET beschikbaar'}.`);
   render();

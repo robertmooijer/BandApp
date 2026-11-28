@@ -1,0 +1,89 @@
+# Loopband
+
+Webapp (één `index.html`, geen build-stap) die een KingSmith X218 aanstuurt via Web Bluetooth (FTMS). De app draait op de iPhone in **Bluefy** en wordt gehost op **GitHub Pages**.
+
+## Gebruik op de iPhone
+
+1. Installeer [Bluefy](https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055) uit de App Store.
+2. Open in Bluefy de GitHub Pages-URL van deze repo (`https://<gebruiker>.github.io/<repo>/`).
+3. Sluit de KS Fit-app helemaal af (omhoog vegen in de app-wisselaar). De band accepteert maar één Bluetooth-verbinding tegelijk.
+4. Tik op **Verbind** en kies de band.
+
+Tip: via het deelmenu van Bluefy kun je de pagina als favoriet opslaan.
+
+## Workouts maken
+
+Op het tabblad **Workouts** staan alle workouts, zowel de standaardworkouts als je eigen. Per workout zie je de geschatte tijd, de afstand en het aantal stappen.
+
+- **Bewerken** opent de builder. Een standaardworkout is alleen-lezen: bewerken maakt een kopie met "(eigen)" achter de naam.
+- **Dupliceren** maakt direct een kopie.
+- **Verwijderen** kun je via de melding onderin nog **ongedaan maken**.
+- **+ Nieuw** biedt de keuze tussen een lege workout en een sjabloon.
+- **Importeer .json** en **Kopieer alles** werken zoals voorheen.
+
+### De builder
+
+- Bovenaan staan de naam, de geschatte totale tijd, de afstand en het aantal stappen, die live worden bijgewerkt.
+- Het **snelheidsprofiel** laat de snelheid over de tijd zien, met een kleur per zone: Rustig blauw, AeT groen, CS geel, VO2max rood. Grijs betekent een vrij tempo of een vrije snelheid. Tik op een balk om naar het bijbehorende blok te springen.
+- **Stapblok** (tik op de kop om het open te klappen):
+  - een label;
+  - **Tijd** (minuten en seconden) of **Afstand** (meters);
+  - **Zone**, **Tempo** (min/km) of **Snelheid** (km/u);
+  - optioneel een **delta** in km/u.
+
+  Onder het blok staat het resulterende tempo en de snelheid die naar de band gaat. Een tempo in min/km wordt automatisch omgerekend naar km/u, want de band werkt in km/u. Een tempo mag je typen als `4:30`, `4.30`, `4,30` of `430`.
+- **Herhalingsblok**: een aantal (1–100) met een eigen lijst stappen. De builder ondersteunt één niveau nesting. Een workout met diepere nesting opent in de JSON-weergave.
+- Met ↑ ↓ verplaats je een blok. Dupliceren en verwijderen staan in het opengeklapte blok.
+- **+ Stap** neemt de instellingen van de vorige stap over.
+- Fouten verschijnen bij het blok zelf. Zolang de workout ongeldig is, staat **Opslaan** uit.
+- Met de knop **JSON** wissel je naar de tekstweergave. Beide weergaven blijven gelijk. Met ongeldige JSON kun je niet terug naar de blokken.
+- Wil je met niet-opgeslagen wijzigingen weg (via Annuleren of een ander tabblad), dan vraagt de app eerst of je ze wilt weggooien.
+
+### Sjablonen
+
+Een sjabloon maakt een workout uit een paar parameters en opent die daarna in de builder; er wordt nog niets opgeslagen. Bij elk tempo kies je een zone, een vrij tempo of een vrije snelheid. Inlopen (standaard 10 min) en uitlopen (standaard 5 min) in zone Rustig zijn optioneel.
+
+| Sjabloon | Parameters | Voorbeeldnaam |
+|---|---|---|
+| Duurloop | duur, tempo | Duurloop 40′ Rustig |
+| Intervallen op tijd | aantal, werkduur, werktempo, hersteltijd, hersteltempo | Intervallen 6×3′ VO2max |
+| Intervallen op afstand | aantal, werkafstand, werktempo, herstel (tijd of afstand), hersteltempo | Intervallen 5×1 km CS |
+| Blokken | aantal, blokduur, tempo, pauze, tempo pauze | Blokken 2×15′ AeT |
+| Progressieve duurloop | totale duur, starttempo, eindtempo, aantal treden | Progressief 45′ 10,9→13,3 km/u |
+| Piramide | werkduren in minuten (`1,2,3,2,1`), werktempo, herstel × werkduur, hersteltempo | Piramide 1-2-3-2-1′ CS |
+| Ramptest | startsnelheid, ophoging, traplengte (s), maximumsnelheid | Ramptest 10→18 km/u (+0,5/60 s) |
+
+- **Progressieve duurloop**: de snelheid loopt lineair op en wordt afgerond op 0,1 km/u.
+- **Piramide**: na de laatste werkduur volgt geen herstel.
+- **Ramptest**: de snelheid gaat nooit boven het maximum. Valt het maximum niet precies op een trede, dan is de laatste trede de hoogste die eronder blijft.
+
+### JSON-formaat
+
+```json
+{
+  "name": "CS 5×1 km",
+  "steps": [
+    { "label": "Inlopen", "duration": "12:00", "zone": "Rustig" },
+    { "repeat": 5, "steps": [
+      { "label": "1 km", "distance": 1000, "zone": "CS" },
+      { "label": "Dribbel", "duration": "2:00", "speed": 9 }
+    ]},
+    { "label": "Uitlopen", "duration": "8:00", "pace": "5:30" }
+  ]
+}
+```
+
+- Elke stap heeft precies één van `duration` (`"mm:ss"`, `"u:mm:ss"` of seconden) en `distance` (meters).
+- Elke stap heeft precies één van `speed` (km/u), `pace` (`"m:ss"` per km) en `zone` (`Rustig`, `AeT`, `CS`, `VO2max`; de tempo's stel je in bij Instellingen).
+- `delta` (km/u erbij of eraf) is optioneel.
+- Herhalingen schrijf je als `{ "repeat": n, "steps": [...] }`; ze mogen genest worden.
+
+Eigen workouts worden in de browser bewaard (`localStorage`, key `lb.workouts`).
+
+## Pauze
+
+Bij **Pauze** blijft de band standaard op wandelsnelheid draaien (3,0 km/u) in plaats van helemaal te stoppen. Bij **Hervat** gaat hij terug naar de doelsnelheid. Je stelt dit in bij Instellingen → "Snelheid bij pauze". Met 0 stopt de band bij pauze, zoals voorheen. De rode **STOP**-knop zet de band altijd stil.
+
+## Tests
+
+Zie [tests/README.md](tests/README.md).

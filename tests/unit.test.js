@@ -1,0 +1,184 @@
+// Unittests voor de pure functies (sjablonen en builder-state). Draaien: node --test tests/unit.test.js
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { loadApp } = require('./load-app');
+
+const app = loadApp();
+const ZONES = app.DEFAULT_SETTINGS.zones;
+const RANGE = { min: 1, max: 18, inc: 0.1 };
+// Objecten uit de vm-context hebben een ander prototype; vergelijk via JSON.
+const j = x => JSON.parse(JSON.stringify(x));
+const tplById = id => app.TEMPLATES.find(t => t.id === id);
+const build = (id, over = {}) => {
+  const t = tplById(id);
+  return t.build(Object.assign(app.templateDefaults(t), over), ZONES);
+};
+const summary = w => {
+  const steps = app.flattenWorkout(w);
+  return { n: steps.length, s: Math.round(app.estimateWorkout(steps, ZONES, RANGE).seconds), steps };
+};
+
+test('sjablonen met standaardparameters: geldig, juiste aantallen en tijden', () => {
+  const expected = {
+    easy: { n: 3, s: 600 + 2400 + 300, name: 'Duurloop 40′ Rustig' },
+    'int-time': { n: 2 + 6 * 2, s: 600 + 6 * (180 + 120) + 300, name: 'Intervallen 6×3′ VO2max' },
+    'int-dist': { n: 2 + 5 * 2, s: 600 + 5 * (240 + 120) + 300, name: 'Intervallen 5×1 km CS' },
+    blocks: { n: 2 + 2 * 2, s: 600 + 2 * (900 + 180) + 300, name: 'Blokken 2×15′ AeT' },
+    progressive: { n: 2 + 5, s: 600 + 2700 + 300, name: 'Progressief 45′ 10,9→13,3 km/u' },
+    pyramid: { n: 2 + 5 + 4, s: 600 + 9 * 60 + 4 * 60 + 300, name: 'Piramide 1-2-3-2-1′ CS' },
+    ramp: { n: 2 + 17, s: 600 + 17 * 60 + 300, name: 'Ramptest 10→18 km/u (+0,5/60 s)' },
+  };
+  assert.equal(app.TEMPLATES.length, Object.keys(expected).length);
+  for (const t of app.TEMPLATES) {
+    const w = build(t.id);
+    const { n, s } = summary(w);
+    assert.equal(w.name, expected[t.id].name, t.id);
+    assert.equal(n, expected[t.id].n, `${t.id}: aantal stappen`);
+    assert.equal(s, expected[t.id].s, `${t.id}: totale tijd`);
+  }
+});
+
+test('sjablonen: standaard inlopen 10 min en uitlopen 5 min Rustig; uit te zetten', () => {
+  const w = build('easy');
+  assert.deepEqual(j(w.steps[0]), { label: 'Inlopen', duration: '10:00', zone: 'Rustig' });
+  assert.deepEqual(j(w.steps[2]), { label: 'Uitlopen', duration: '5:00', zone: 'Rustig' });
+  const t = tplById('easy'), p = app.templateDefaults(t);
+  p.wu.on = false; p.cd.on = false;
+  assert.equal(app.flattenWorkout(t.build(p, ZONES)).length, 1);
+});
+
+test('blokken: standaard 2×15′ AeT met 3′ Rustig', () => {
+  const w = build('blocks');
+  assert.deepEqual(j(w.steps[1]), { repeat: 2, steps: [
+    { label: 'Blok', duration: '15:00', zone: 'AeT' },
+    { label: 'Pauze', duration: '3:00', zone: 'Rustig' },
+  ] });
+});
+
+test('randgeval: aantal 1', () => {
+  for (const id of ['int-time', 'int-dist', 'blocks']) {
+    const w = build(id, { n: 1 });
+    assert.equal(summary(w).n, 2 + 2, id);
+  }
+  const prog = build('progressive', { n: 1 });
+  const { steps } = summary(prog);
+  assert.equal(steps.length, 3);
+  assert.equal(steps[1].durationS, 2700);
+});
+
+test('randgeval: ramp met maximum dat niet op een trede valt', () => {
+  const w = build('ramp', { start: 10, inc: 0.75, max: 12, wu: { on: false }, cd: { on: false } });
+  const speeds = app.flattenWorkout(w).map(s => s.spec.speed);
+  assert.deepEqual(j(speeds), [10, 10.75, 11.5]); // 12,25 zou boven het maximum komen
+  assert.equal(w.name, 'Ramptest 10→11,5 km/u (+0,75/60 s)');
+  assert.ok(speeds.every(v => v <= 12));
+});
+
+test('randgeval: piramide met één waarde', () => {
+  const w = build('pyramid', { list: '4' });
+  const { steps } = summary(w);
+  assert.equal(steps.length, 3); // inlopen, werk, uitlopen; geen herstel na de laatste
+  assert.equal(steps[1].durationS, 240);
+  assert.equal(w.name, 'Piramide 4′ CS');
+  assert.ok(!w.steps.some(s => s.repeat), 'piramide gebruikt geen repeat');
+});
+
+test('progressief: lineair oplopend, afgerond op 0,1 km/u', () => {
+  const w = build('progressive', { wu: { on: false }, cd: { on: false } });
+  const speeds = j(app.flattenWorkout(w).map(s => s.spec.speed));
+  assert.deepEqual(speeds, [10.9, 11.5, 12.1, 12.7, 13.3]);
+});
+
+test('sjablonen: vrij tempo en vrije snelheid', () => {
+  const w = build('int-time', { workInt: { mode: 'pace', zone: 'CS', pace: '3.45', speed: null }, restInt: { mode: 'speed', zone: 'Rustig', pace: '', speed: 9 } });
+  assert.equal(w.name, 'Intervallen 6×3′ 3:45/km');
+  assert.deepEqual(j(w.steps[1].steps), [
+    { label: 'Werk', duration: '3:00', pace: '3:45' },
+    { label: 'Herstel', duration: '2:00', speed: 9 },
+  ]);
+  const d = build('int-dist', { rest: { measure: 'distance', seconds: 120, meters: 400 } });
+  assert.deepEqual(j(d.steps[1].steps[1]), { label: 'Herstel', distance: 400, zone: 'Rustig' });
+});
+
+test('sjablonen: ongeldige parameters geven een nette fout', () => {
+  assert.throws(() => build('int-time', { n: 0 }), /Aantal/);
+  assert.throws(() => build('ramp', { max: 8 }), /Maximumsnelheid/);
+  assert.throws(() => build('pyramid', { list: '1,x,2' }), /Werkduren/);
+  assert.throws(() => build('easy', { int: { mode: 'pace', pace: '9:99' } }), /Tempo/);
+});
+
+test('round-trip builder-state → JSON → builder-state is verliesvrij', () => {
+  const states = [];
+  for (const p of app.PRESETS) states.push(app.workoutToState(p));
+  for (const t of app.TEMPLATES) states.push(app.workoutToState(build(t.id)));
+  // Een met de hand opgebouwde state met alle varianten (ook delta, label leeg, afstand, snelheid)
+  const s = { name: 'Handmatig', blocks: [app.newStep(null), app.newRepeat()] };
+  s.blocks[0].label = 'Inlopen'; s.blocks[0].delta = -0.3;
+  app.setMeasure(s.blocks[1].steps[0], 'distance', ZONES);
+  app.setTarget(s.blocks[1].steps[1], 'speed', ZONES);
+  const extra = app.newStep(s.blocks[0]);
+  extra.label = ''; app.setTarget(extra, 'pace', ZONES); extra.delta = 0.5;
+  s.blocks.push(extra);
+  states.push(s);
+  for (const st of states) {
+    const json = JSON.parse(JSON.stringify(app.stateToWorkout(st)));
+    app.flattenWorkout(json);
+    assert.deepEqual(j(app.workoutToState(json)), j(st), st.name);
+  }
+});
+
+test('JSON → state → JSON behoudt de betekenis van bestaande workouts', () => {
+  for (const p of app.PRESETS) {
+    const back = app.stateToWorkout(app.workoutToState(p));
+    assert.deepEqual(j(app.flattenWorkout(back)), j(app.flattenWorkout(p)), p.name);
+  }
+  const w = { name: 'Seconden', steps: [{ duration: 90, speed: 8 }, { label: 'L', duration: '1:00:00', pace: '6:00' }] };
+  assert.deepEqual(j(app.stateToWorkout(app.workoutToState(w))),
+    { name: 'Seconden', steps: [{ duration: '1:30', speed: 8 }, { label: 'L', duration: '1:00:00', pace: '6:00' }] });
+});
+
+test('diepere nesting geeft NestingError', () => {
+  const w = { name: 'Diep', steps: [{ repeat: 2, steps: [{ repeat: 2, steps: [{ duration: '1:00', speed: 8 }] }] }] };
+  app.flattenWorkout(w); // geldig voor de app
+  assert.throws(() => app.workoutToState(w), e => e instanceof app.NestingError);
+});
+
+test('validateBlocks: fouten per blok, paden 0-gebaseerd', () => {
+  const s = { name: 'X', blocks: [app.newStep(null), app.newRepeat()] };
+  s.blocks[0].seconds = 0;
+  s.blocks[1].steps[1].target = 'pace'; s.blocks[1].steps[1].zone = null; s.blocks[1].steps[1].pace = '7:7';
+  s.blocks[1].repeat = 0;
+  const v = app.validateBlocks(s);
+  assert.deepEqual(Object.keys(v.errs).sort(), ['0', '1', '1.1']);
+  assert.match(v.errs['1.1'], /pace/);
+  assert.ok(v.global);
+});
+
+test('profiel: herhalingen uitgeschreven, afstand omgerekend met doelsnelheid', () => {
+  const st = app.workoutToState(app.PRESETS[3]); // CS 5×1 km
+  const prof = app.profileSegments(st, ZONES, RANGE);
+  assert.equal(prof.segs.length, 1 + 5 * 2 + 1);
+  assert.equal(Math.round(prof.segs[1].t1 - prof.segs[1].t0), 240); // 1 km op 15 km/u
+  assert.equal(prof.segs[1].zone, 'CS');
+  assert.equal(prof.segs[2].zone, null); // speed → neutraal
+  assert.equal(prof.segs[1].path, '1.0');
+  const est = app.estimateWorkout(app.flattenWorkout(app.PRESETS[3]), ZONES, RANGE).seconds;
+  assert.ok(Math.abs(prof.total - est) < 1e-6);
+});
+
+test('nieuwe stap neemt instellingen van de vorige over', () => {
+  const r = app.newRepeat();
+  const prev = app.lastStepOf([app.newStep(null), r]);
+  assert.equal(prev, r.steps[1]);
+  const n = app.newStep(prev);
+  assert.deepEqual(j(n), j(prev));
+  assert.notEqual(n, prev);
+});
+
+test('normalizePace', () => {
+  assert.equal(app.normalizePace('4.30'), '4:30');
+  assert.equal(app.normalizePace('4,30'), '4:30');
+  assert.equal(app.normalizePace('430'), '4:30');
+  assert.equal(app.normalizePace(' 5:05 '), '5:05');
+});

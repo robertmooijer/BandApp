@@ -1,0 +1,281 @@
+// End-to-end tests met Playwright (headless Chromium, 390×844).
+// Draaien: zie tests/README.md
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('path');
+const fs = require('fs');
+const { pathToFileURL } = require('url');
+const { chromium } = require('playwright');
+
+const APP_URL = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
+const SHOTS = path.join(__dirname, 'screenshots');
+fs.mkdirSync(SHOTS, { recursive: true });
+
+// Mock-loopband uit WORKOUT_BUILDER.md. De eerste regel haalt de ingebouwde (alleen-lezen) navigator.bluetooth weg,
+// zodat de toewijzing in de mock werkt.
+const MOCK = `
+Object.defineProperty(navigator, 'bluetooth', { value: undefined, writable: true, configurable: true });
+(() => {
+  const log = window.__cmds = [];
+  let speed = 0, target = 0, dist = 0;
+  const mk = uuid => { const ls = []; return { uuid, properties: {}, ls,
+    addEventListener: (t, f) => ls.push(f), startNotifications: async () => {},
+    emit(b) { const dv = new DataView(new Uint8Array(b).buffer); ls.forEach(f => f({ target: { value: dv } })); },
+    readValue: async () => new DataView(new Uint8Array([100,0,8,7,10,0]).buffer) }; };
+  const cp = mk(0x2ad9), td = mk(0x2acd), st = mk(0x2ada), sr = mk(0x2ad4);
+  cp.writeValueWithResponse = async buf => { const b = Array.from(buf); log.push(b);
+    setTimeout(() => {
+      if (b[0] === 0x07) setTimeout(() => { if (!target) target = 1; }, 300);
+      if (b[0] === 0x08) target = 0;
+      if (b[0] === 0x02) target = (b[1] | b[2] << 8) / 100;
+      cp.emit([0x80, b[0], 0x01]);
+    }, 50); };
+  setInterval(() => {
+    speed = speed < target ? Math.min(target, speed + 1.5) : Math.max(target, speed - 1.5);
+    dist += speed / 3.6 * 0.25;
+    const v = Math.round(speed * 100), d = Math.round(dist);
+    td.emit([0x04, 0x00, v & 255, v >> 8, d & 255, (d >> 8) & 255, d >> 16]);
+  }, 250);
+  const chars = { 0x2ad9: cp, 0x2acd: td, 0x2ada: st, 0x2ad4: sr };
+  const dev = { name: 'KS-X218', id: 'mock', addEventListener() {}, removeEventListener() {},
+    gatt: { connected: true, connect: async () => ({ getPrimaryService: async () => ({ getCharacteristic: async u => chars[u] }) }) } };
+  navigator.bluetooth = { requestDevice: async () => dev };
+})();`;
+
+let browser;
+test.before(async () => { browser = await chromium.launch(); });
+test.after(async () => { if (browser) await browser.close(); });
+
+/** Nieuwe pagina met schone opslag; verzamelt pageerrors en console errors. */
+async function openApp(seed) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  await page.addInitScript(MOCK);
+  if (seed) await page.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, JSON.stringify(v)); } }, seed);
+  await page.goto(APP_URL);
+  return { page, context, errors };
+}
+
+const stored = page => page.evaluate(() => JSON.parse(localStorage.getItem('lb.workouts') || '[]'));
+const trainOptions = page => page.$$eval('#selWorkout option', os => os.map(o => o.textContent));
+
+test('workout bouwen via de UI, opslaan en terugvinden op Training', async () => {
+  const { page, context, errors } = await openApp();
+  await page.click('nav.tabs button[data-tab=lib]');
+  await page.screenshot({ path: path.join(SHOTS, '1-lijst.png'), fullPage: true });
+
+  await page.click('#btnNew');
+  await page.click('#newBlank');
+  assert.equal(await page.isDisabled('#edSave'), true, 'lege workout kan niet worden opgeslagen');
+  await page.fill('#edName', 'UI-test');
+
+  // Stap op tijd met zone
+  await page.click('#edAddStep');
+  await page.fill('#blk-0 [data-f=label]', 'Inlopen');
+  await page.fill('#blk-0 [data-f=min]', '1');
+  await page.fill('#blk-0 [data-f=sec]', '30');
+  await page.click('#blk-0 [data-act=zone][data-v=AeT]');
+
+  // Herhaling met een stap op afstand en een stap op vrij tempo
+  await page.click('#edAddRepeat');
+  await page.click('#blk-1 > .bbody > .fieldrow [data-act=rep][data-v="1"]'); // 4 → 5
+  await page.click('#blk-1-0 [data-act=toggle]');
+  await page.click('#blk-1-0 [data-act=measure][data-v=distance]');
+  await page.fill('#blk-1-0 [data-f=meters]', '400');
+  await page.click('#blk-1-1 [data-act=toggle]');
+  await page.click('#blk-1-1 [data-act=target][data-v=pace]');
+  await page.fill('#blk-1-1 [data-f=pace]', '5.15');
+
+  // Ongeldige invoer zet Opslaan uit en toont de fout bij het blok
+  await page.fill('#blk-1-0 [data-f=meters]', '');
+  assert.equal(await page.isDisabled('#edSave'), true);
+  assert.equal(await page.isVisible('#err-1-0'), true);
+  await page.fill('#blk-1-0 [data-f=meters]', '400');
+  assert.equal(await page.isDisabled('#edSave'), false);
+  assert.match(await page.textContent('#edStats'), /11 stappen/);
+
+  // JSON-weergave en terug
+  await page.click('#edModeJson');
+  const json = JSON.parse(await page.inputValue('#editor'));
+  assert.equal(json.steps[1].repeat, 5);
+  await page.fill('#editor', '{ kapot');
+  await page.click('#edModeBlocks');
+  assert.equal(await page.isVisible('#edJsonWrap'), true, 'ongeldige JSON blokkeert terugschakelen');
+  assert.match(await page.textContent('#edNotice'), /Ongeldige JSON/);
+  await page.fill('#editor', JSON.stringify(json, null, 2));
+  await page.click('#edModeBlocks');
+  assert.equal(await page.isVisible('#edBlocksWrap'), true);
+
+  await page.click('#blk-0 [data-act=toggle]');
+  await page.screenshot({ path: path.join(SHOTS, '2-editor.png'), fullPage: true });
+
+  await page.click('#edSave');
+  assert.equal(await page.isVisible('#lib-list'), true);
+  assert.deepEqual(await stored(page), [{
+    name: 'UI-test',
+    steps: [
+      { label: 'Inlopen', duration: '1:30', zone: 'AeT' },
+      { repeat: 5, steps: [
+        { label: 'Werk', distance: 400, zone: 'CS' },
+        { label: 'Herstel', duration: '2:00', pace: '5:15' },
+      ] },
+    ],
+  }]);
+  assert.ok((await trainOptions(page)).includes('UI-test'));
+  await page.screenshot({ path: path.join(SHOTS, '3-lijst-na-opslaan.png'), fullPage: true });
+
+  // Opnieuw laden: blijft bewaard
+  await page.reload();
+  assert.ok((await trainOptions(page)).includes('UI-test'));
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('elk sjabloon: maken, één veld aanpassen in de builder, opslaan', async () => {
+  const { page, context, errors } = await openApp();
+  await page.click('nav.tabs button[data-tab=lib]');
+  const ids = await page.evaluate(() => TEMPLATES.map(t => t.id));
+  assert.equal(ids.length, 7);
+  for (const [i, id] of ids.entries()) {
+    await page.click('#btnNew');
+    await page.click(`[data-tpl="${id}"]`);
+    if (id === 'int-time') await page.evaluate(() => document.getElementById('toast').classList.add('hidden'));
+    if (id === 'int-time') await page.screenshot({ path: path.join(SHOTS, '4-sjabloon.png'), fullPage: true });
+    assert.equal(await page.isDisabled('#tplOpen'), false, id);
+    const genName = await page.textContent('#tplOut .wname');
+    await page.click('#tplOpen');
+    assert.equal(await page.inputValue('#edName'), genName);
+    await page.click('#blk-0 [data-act=toggle]');
+    await page.fill('#blk-0 [data-f=label]', 'Aangepast');
+    await page.click('#edSave');
+    const list = await stored(page);
+    assert.equal(list.length, i + 1, id);
+    assert.equal(list[i].name, genName);
+    assert.equal(list[i].steps[0].label, 'Aangepast');
+    assert.ok((await trainOptions(page)).includes(genName));
+  }
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('sjabloonformulier: parameter wijzigen werkt de naam bij; ongeldig zet knop uit', async () => {
+  const { page, context, errors } = await openApp();
+  await page.click('nav.tabs button[data-tab=lib]');
+  await page.click('#btnNew');
+  await page.click('[data-tpl="ramp"]');
+  await page.fill('[data-k=max] [data-sub=val]', '12');
+  assert.equal(await page.textContent('#tplOut .wname'), 'Ramptest 10→12 km/u (+0,5/60 s)');
+  await page.fill('[data-k=max] [data-sub=val]', '5');
+  assert.equal(await page.isDisabled('#tplOpen'), true);
+  await page.click('#tplBack');
+  await page.click('[data-tpl="int-time"]');
+  await page.click('[data-k=workInt] [data-act=imode][data-v=pace]');
+  await page.fill('[data-k=workInt] [data-sub=pace]', '3.50');
+  assert.equal(await page.textContent('#tplOut .wname'), 'Intervallen 6×3′ 3:50/km');
+  await page.click('[data-k=wu] [data-sub=on]');
+  assert.match(await page.textContent('#tplOut .wmeta'), /13 stappen/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('lijst: standaard bewerken maakt kopie, dupliceren, verwijderen met undo, waarschuwing bij weggaan', async () => {
+  const { page, context, errors } = await openApp();
+  await page.click('nav.tabs button[data-tab=lib]');
+  // Standaardworkout bewerken → kopie "(eigen)"
+  await page.click('#wList [data-act=edit][data-i="2"]');
+  assert.equal(await page.inputValue('#edName'), 'AeT 2×15′ (eigen)');
+  await page.click('#edSave');
+  assert.equal((await stored(page))[0].name, 'AeT 2×15′ (eigen)');
+  // Dupliceren
+  await page.click('#wList [data-act=dup][data-i="5"]');
+  assert.deepEqual((await stored(page)).map(w => w.name), ['AeT 2×15′ (eigen)', 'AeT 2×15′ (eigen) (kopie)']);
+  // Verwijderen + ongedaan maken
+  await page.click('#wList [data-act=del][data-i="6"]');
+  assert.equal((await stored(page)).length, 1);
+  await page.click('#toast .toastbtn');
+  assert.equal((await stored(page)).length, 2);
+  // Niet-opgeslagen wijzigingen: waarschuwing bij tabwissel
+  await page.click('#wList [data-act=edit][data-i="5"]');
+  await page.fill('#edName', 'Gewijzigd');
+  await page.click('nav.tabs button[data-tab=train]');
+  assert.equal(await page.isVisible('#modal'), true);
+  await page.click('#modalCancel');
+  assert.equal(await page.isVisible('#lib-edit'), true);
+  await page.click('#edCancel');
+  assert.equal(await page.isVisible('#modal'), true);
+  await page.click('#modalOk');
+  assert.equal(await page.isVisible('#lib-list'), true);
+  assert.equal((await stored(page))[0].name, 'AeT 2×15′ (eigen)');
+  // Diepere nesting opent in JSON
+  await page.evaluate(() => {
+    const w = { name: 'Diep', steps: [{ repeat: 2, steps: [{ repeat: 2, steps: [{ duration: '1:00', speed: 8 }] }] }] };
+    localStorage.setItem('lb.workouts', JSON.stringify([w]));
+  });
+  await page.reload();
+  await page.click('nav.tabs button[data-tab=lib]');
+  await page.click('#wList [data-act=edit][data-i="5"]');
+  assert.equal(await page.isVisible('#edJsonWrap'), true);
+  assert.match(await page.textContent('#edNotice'), /herhalingen binnen herhalingen/);
+  assert.equal(await page.isDisabled('#edSave'), false);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+const SHORT = {
+  name: 'Regressie',
+  steps: [
+    { label: 'A', duration: '0:03', speed: 8 },
+    { repeat: 2, steps: [{ label: 'B', distance: 10, speed: 10 }, { label: 'C', duration: 2, speed: 6 }] },
+  ],
+};
+const spd = kmh => { const v = Math.round(kmh * 100); return [0x02, v & 255, v >> 8]; };
+
+async function connectAndSelect(page) {
+  await page.click('#btnConnect');
+  await page.waitForSelector('#conn.on');
+  const idx = await page.$$eval('#selWorkout option', os => os.findIndex(o => o.textContent === 'Regressie'));
+  await page.selectOption('#selWorkout', String(idx));
+}
+
+test('regressie: workout afdraaien tegen de mock-loopband', { timeout: 90000 }, async () => {
+  const { page, context, errors } = await openApp({ 'lb.workouts': [SHORT], 'lb.settings': { beep: false } });
+  await page.evaluate(() => {
+    window.__labels = [];
+    new MutationObserver(() => { const t = document.getElementById('stepLabel').textContent; if (window.__labels.at(-1) !== t) window.__labels.push(t); })
+      .observe(document.getElementById('stepLabel'), { childList: true, characterData: true, subtree: true });
+  });
+  await connectAndSelect(page);
+  await page.click('#btnStart');
+  await page.waitForFunction(() => document.getElementById('stepLabel').textContent.startsWith('Klaar'), null, { timeout: 60000 });
+  await page.waitForFunction(() => window.__cmds.some(c => c[0] === 0x08));
+  const cmds = await page.evaluate(() => window.__cmds);
+  assert.deepEqual(cmds, [[0x00], [0x07], spd(8), spd(10), spd(6), spd(10), spd(6), [0x08, 0x01]]);
+  const labels = (await page.evaluate(() => window.__labels)).filter(l => l !== 'Band start…' && l !== 'Klaar om te starten');
+  assert.deepEqual(labels, ['A', 'B 1/2', 'C 1/2', 'B 2/2', 'C 2/2', 'Klaar 🎉']);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('pauze: band loopt door op wandelsnelheid in plaats van te stoppen', { timeout: 60000 }, async () => {
+  const { page, context, errors } = await openApp({ 'lb.workouts': [SHORT], 'lb.settings': { beep: false, pauseSpeed: 3 } });
+  await connectAndSelect(page);
+  await page.click('#btnStart');
+  await page.waitForFunction(() => document.getElementById('stepLabel').textContent === 'A');
+  await page.click('#btnStart'); // Pauze
+  await page.waitForFunction(() => window.__cmds.length >= 4);
+  let cmds = await page.evaluate(() => window.__cmds);
+  assert.deepEqual(cmds.slice(3), [spd(3)]);
+  assert.ok(!cmds.some(c => c[0] === 0x08), 'geen stop/pauze-commando');
+  assert.match(await page.textContent('#stepLabel'), /Gepauzeerd – band loopt door op 3,0 km\/u/);
+  await page.click('#btnStart'); // Hervat
+  await page.waitForFunction(() => window.__cmds.length >= 6);
+  cmds = await page.evaluate(() => window.__cmds);
+  assert.deepEqual(cmds.slice(4, 6), [[0x07], spd(8)]);
+  await page.click('#btnStop');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
