@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1116">
+<title>Loopband</title>
+<style>
+  :root {
+    --bg: #0e1116; --card: #171b22; --line: #262c36; --text: #e8ecf1; --muted: #8b95a3;
+    --accent: #4cc38a; --warn: #f2b84b; --stop: #e5484d; --blue: #5b9cf5;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { padding: env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 16px); }
+  .num { font-variant-numeric: tabular-nums; }
+  header.top { display: flex; align-items: center; gap: 10px; padding: 12px 16px; }
+  .brand { font-weight: 700; font-size: 18px; flex: 1; }
+  .pill { font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .pill.on { color: var(--accent); border-color: var(--accent); }
+  .pill.busy { color: var(--warn); border-color: var(--warn); }
+  .banner { margin: 0 16px 8px; padding: 10px 12px; border-radius: 10px; background: #3a1416; color: #ffd7d8; font-size: 14px; }
+  .banner.info { background: #13263f; color: #cfe2ff; }
+  .hidden { display: none !important; }
+  nav.tabs { display: flex; gap: 4px; padding: 0 12px 8px; overflow-x: auto; }
+  nav.tabs button { flex: 1; background: none; border: 0; color: var(--muted); padding: 8px 6px; font-size: 14px; border-bottom: 2px solid transparent; }
+  nav.tabs button.active { color: var(--text); border-bottom-color: var(--accent); }
+  main { padding: 0 16px; }
+  .tab { display: none; }
+  .tab.active { display: block; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 10px 0; }
+  .k { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .v { font-size: 34px; font-weight: 700; }
+  .v.sm { font-size: 22px; }
+  .s { font-size: 14px; color: var(--muted); }
+  .muted { color: var(--muted); font-size: 14px; }
+  .steplabel { font-size: 18px; font-weight: 600; }
+  .big { font-size: 72px; font-weight: 800; line-height: 1.05; margin: 4px 0 8px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .bar { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; }
+  .bar.thin { height: 4px; margin: 4px 0 8px; }
+  .bar > div { height: 100%; width: 0; background: var(--accent); transition: width .25s linear; }
+  .bar.thin > div { background: var(--blue); }
+  .next { margin: 6px 0 12px; min-height: 20px; }
+  .btn { appearance: none; border: 1px solid var(--line); background: var(--card); color: var(--text);
+    border-radius: 12px; padding: 14px 16px; font-size: 17px; font-weight: 600; }
+  .btn:active { transform: scale(.98); }
+  .btn:disabled { opacity: .4; }
+  .btn.small { padding: 8px 12px; font-size: 14px; }
+  .btn.go { background: var(--accent); color: #062014; border-color: var(--accent); }
+  .btn.pause { background: var(--warn); color: #2a1d00; border-color: var(--warn); }
+  .btn.stop { width: 100%; background: var(--stop); border-color: var(--stop); color: #fff; font-size: 24px; padding: 20px; margin-top: 10px; letter-spacing: .08em; }
+  .controls { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 10px; margin: 10px 0; }
+  .controls.one { grid-template-columns: 1fr; }
+  .controls .btn { font-size: 22px; }
+  .controls.one .btn { font-size: 16px; }
+  select, input, textarea { width: 100%; background: var(--card); color: var(--text); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px 12px; font-size: 16px; font-family: inherit; }
+  textarea { min-height: 300px; font: 13px/1.45 ui-monospace, Menlo, monospace; }
+  .row { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+  .row.wrap { flex-wrap: wrap; }
+  .row > select { flex: 1; }
+  label.f { display: block; margin: 10px 0 4px; font-size: 14px; color: var(--muted); }
+  .zones { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .check { display: flex; gap: 10px; align-items: center; margin: 12px 0; font-size: 15px; }
+  .check input { width: 22px; height: 22px; }
+  pre.log { background: #0a0c10; border: 1px solid var(--line); border-radius: 10px; padding: 10px; font: 11px/1.4 ui-monospace, Menlo, monospace;
+    max-height: 340px; overflow: auto; white-space: pre-wrap; word-break: break-all; }
+  .toast { position: fixed; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 16px); background: #2a2f38; color: var(--text);
+    padding: 12px 14px; border-radius: 12px; font-size: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.4); z-index: 10; }
+  details { margin: 12px 0; }
+  details summary { color: var(--muted); font-size: 14px; }
+  details pre { font: 12px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; color: var(--muted); }
+  ul.services { padding-left: 18px; font: 12px/1.5 ui-monospace, Menlo, monospace; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">Loopband</div>
+  <div id="conn" class="pill">Niet verbonden</div>
+  <button id="btnConnect" class="btn small">Verbind</button>
+</header>
+<div id="banner" class="banner hidden"></div>
+
+<nav class="tabs">
+  <button data-tab="train" class="active">Training</button>
+  <button data-tab="lib">Workouts</button>
+  <button data-tab="settings">Instellingen</button>
+  <button data-tab="diag">Diagnose</button>
+</nav>
+
+<main>
+  <!-- TRAINING -->
+  <section id="tab-train" class="tab active">
+    <div class="row"><select id="selWorkout"></select></div>
+    <div id="wSummary" class="muted"></div>
+
+    <div class="card">
+      <div class="steplabel" id="stepLabel">Klaar om te starten</div>
+      <div class="big num" id="stepRemain">0:00</div>
+      <div class="bar"><div id="stepBar"></div></div>
+      <div class="grid2">
+        <div><div class="k">Doel</div><div class="v num" id="tPace">–</div><div class="s num" id="tSpeed">–</div></div>
+        <div><div class="k">Band</div><div class="v num" id="aPace">–</div><div class="s num" id="aSpeed">–</div></div>
+      </div>
+    </div>
+
+    <div class="card grid3">
+      <div><div class="k">Tijd</div><div class="v sm num" id="totTime">0:00</div></div>
+      <div><div class="k">Afstand</div><div class="v sm num" id="totDist">0,00</div></div>
+      <div><div class="k">Stap</div><div class="v sm num" id="stepNo">–</div></div>
+    </div>
+    <div class="bar thin"><div id="totBar"></div></div>
+    <div class="next muted" id="nextStep"></div>
+
+    <div class="controls">
+      <button id="btnMinus" class="btn" aria-label="Langzamer">−</button>
+      <button id="btnStart" class="btn go">Start</button>
+      <button id="btnPlus" class="btn" aria-label="Sneller">+</button>
+    </div>
+    <div class="controls one">
+      <button id="btnSkip" class="btn">Volgende stap ›</button>
+    </div>
+    <button id="btnStop" class="btn stop">STOP</button>
+    <p class="muted">Houd het scherm aan tijdens de training. Gaat het scherm uit of valt de verbinding weg, dan blijft de band op de laatste snelheid draaien. Houd daarom het veiligheidskoord altijd vast.</p>
+  </section>
+
+  <!-- WORKOUTS -->
+  <section id="tab-lib" class="tab">
+    <div class="row">
+      <select id="selEdit"></select>
+      <button id="btnNew" class="btn small">Nieuw</button>
+    </div>
+    <textarea id="editor" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
+    <div id="editMsg" class="muted"></div>
+    <div class="row wrap">
+      <button id="btnValidate" class="btn small">Controleer</button>
+      <button id="btnSave" class="btn small go">Opslaan</button>
+      <button id="btnDelete" class="btn small">Verwijder</button>
+      <label class="btn small" for="fileImport">Importeer .json</label>
+      <input id="fileImport" type="file" accept=".json,application/json" class="hidden">
+      <button id="btnExport" class="btn small">Kopieer alles</button>
+    </div>
+    <details>
+      <summary>Formaat</summary>
+<pre>{
+  "name": "CS 5×1 km",
+  "steps": [
+    { "label": "Inlopen", "duration": "12:00", "zone": "Rustig" },
+    { "repeat": 5, "steps": [
+      { "label": "1 km", "distance": 1000, "zone": "CS" },
+      { "label": "Dribbel", "duration": "2:00", "speed": 9 }
+    ]},
+    { "label": "Uitlopen", "duration": "8:00", "pace": "5:30" }
+  ]
+}
+
+Per stap: één van
+  duration  "mm:ss", "u:mm:ss" of seconden
+  distance  meters
+en één van
+  speed     km/u
+  pace      "m:ss" per km
+  zone      Rustig | AeT | CS | VO2max (zie Instellingen)
+optioneel: "delta" (km/u erbij of eraf, bv. -0.3)
+Herhalingen: { "repeat": n, "steps": [...] }, mag genest.
+Een .json met één workout of een lijst workouts kan worden geïmporteerd.</pre>
+    </details>
+  </section>
+
+  <!-- INSTELLINGEN -->
+  <section id="tab-settings" class="tab">
+    <div class="card">
+      <div class="k">Zones (tempo per km)</div>
+      <div class="zones">
+        <div><label class="f">Rustig</label><input id="zRustig" inputmode="numeric"></div>
+        <div><label class="f">AeT</label><input id="zAeT" inputmode="numeric"></div>
+        <div><label class="f">CS</label><input id="zCS" inputmode="numeric"></div>
+        <div><label class="f">VO2max</label><input id="zVO2max" inputmode="numeric"></div>
+      </div>
+    </div>
+    <div class="card">
+      <label class="f">Stapgrootte voor − / + (km/u)</label>
+      <input id="sAdjust" inputmode="decimal">
+      <label class="f">Maximale snelheid (km/u)</label>
+      <input id="sMax" inputmode="decimal">
+      <label class="check"><input id="sStopEnd" type="checkbox"> Band stoppen aan het einde van de workout</label>
+      <label class="check"><input id="sBeep" type="checkbox"> Pieptonen bij stapwissel</label>
+      <label class="check"><input id="sAcceptAll" type="checkbox"> Alle Bluetooth-apparaten tonen bij verbinden</label>
+      <label class="f">Extra service-UUID's voor diagnose (komma-gescheiden)</label>
+      <input id="sExtra" placeholder="bv. 0000fff0-0000-1000-8000-00805f9b34fb" autocapitalize="off" autocorrect="off">
+      <p class="muted">Wijzigingen worden direct opgeslagen. Extra UUID's werken pas na opnieuw verbinden.</p>
+    </div>
+  </section>
+
+  <!-- DIAGNOSE -->
+  <section id="tab-diag" class="tab">
+    <div class="card">
+      <div class="k">Handmatige commando's</div>
+      <div class="row wrap">
+        <button class="btn small" id="dControl">Request control</button>
+        <button class="btn small" id="dStart">Start</button>
+        <button class="btn small" id="dSpeed">Zet 5,0 km/u</button>
+        <button class="btn small" id="dStop">Stop</button>
+      </div>
+      <div class="row wrap">
+        <button class="btn small" id="dScan">Toon diensten</button>
+        <label class="check" style="margin:0"><input id="dRaw" type="checkbox"> Ruwe data loggen</label>
+      </div>
+      <div id="dServices"></div>
+    </div>
+    <div class="row">
+      <button class="btn small" id="dCopy">Kopieer log</button>
+      <button class="btn small" id="dClear">Wis log</button>
+    </div>
+    <pre class="log" id="log"></pre>
+  </section>
+</main>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+'use strict';
+
+/* ======================= Constanten ======================= */
+
+const FTMS = {
+  service: 0x1826,
+  feature: 0x2acc,
+  treadmillData: 0x2acd,
+  trainingStatus: 0x2ad3,
+  speedRange: 0x2ad4,
+  controlPoint: 0x2ad9,
+  status: 0x2ada,
+};
+const OP = { requestControl: 0x00, reset: 0x01, setSpeed: 0x02, start: 0x07, stopPause: 0x08 };
+const OP_NAME = { 0x00: 'Request control', 0x01: 'Reset', 0x02: 'Set speed', 0x07: 'Start', 0x08: 'Stop/Pause' };
+const RESULT = { 1: 'OK', 2: 'Niet ondersteund', 3: 'Ongeldige waarde', 4: 'Mislukt', 5: 'Besturing niet toegestaan' };
+const STATUS_NAME = {
+  0x01: 'Reset', 0x02: 'Gestopt/gepauzeerd', 0x03: 'Gestopt door veiligheidskoord', 0x04: 'Gestart',
+  0x05: 'Doelsnelheid gewijzigd', 0xff: 'Besturing kwijt',
+};
+const BASE_OPTIONAL_SERVICES = [0x1826, 0x180a, 0x180f, 0x180d, 0xfff0, 0xffe0, 0xfe00];
+const ZONE_NAMES = ['Rustig', 'AeT', 'CS', 'VO2max'];
+
+const DEFAULT_SETTINGS = {
+  zones: { Rustig: '5:30', AeT: '4:31', CS: '4:00', VO2max: '3:32' },
+  adjust: 0.1, maxSpeed: 18, stopAtEnd: true, beep: true, acceptAll: false, extraServices: '',
+};
+
+const PRESETS = [
+  { name: 'Test: 5 min op 8 km/u', steps: [{ label: 'Test', duration: '5:00', speed: 8 }] },
+  { name: 'Rustige duurloop 45′', steps: [
+    { label: 'Inlopen', duration: '5:00', speed: 9.5 },
+    { label: 'Duur', duration: '35:00', zone: 'Rustig' },
+    { label: 'Uitlopen', duration: '5:00', speed: 9.5 } ] },
+  { name: 'AeT 2×15′', steps: [
+    { label: 'Inlopen', duration: '10:00', zone: 'Rustig' },
+    { repeat: 2, steps: [
+      { label: 'AeT', duration: '15:00', zone: 'AeT' },
+      { label: 'Rustig', duration: '3:00', zone: 'Rustig' } ] },
+    { label: 'Uitlopen', duration: '5:00', zone: 'Rustig' } ] },
+  { name: 'CS 5×1 km', steps: [
+    { label: 'Inlopen', duration: '12:00', zone: 'Rustig' },
+    { repeat: 5, steps: [
+      { label: '1 km CS', distance: 1000, zone: 'CS' },
+      { label: 'Dribbel', duration: '2:00', speed: 9 } ] },
+    { label: 'Uitlopen', duration: '8:00', zone: 'Rustig' } ] },
+  { name: 'VO2max 5×3′', steps: [
+    { label: 'Inlopen', duration: '12:00', zone: 'Rustig' },
+    { repeat: 5, steps: [
+      { label: 'VO2max', duration: '3:00', zone: 'VO2max' },
+      { label: 'Dribbel', duration: '2:30', speed: 9 } ] },
+    { label: 'Uitlopen', duration: '8:00', zone: 'Rustig' } ] },
+];
+
+/* ======================= Pure functies ======================= */
+
+function parseDuration(v) {
+  if (typeof v === 'number' && isFinite(v) && v > 0) return Math.round(v);
+  if (typeof v === 'string') {
+    const m = v.trim().match(/^(?:(\d+):)?(\d{1,3}):(\d{2})$/);
+    if (m) {
+      const s = (+(m[1] || 0)) * 3600 + (+m[2]) * 60 + (+m[3]);
+      if (s > 0 && +m[3] < 60) return s;
+    }
+    if (/^\d+$/.test(v.trim()) && +v > 0) return +v;
+  }
+  return null;
+}
+
+function parsePace(v) {
+  if (typeof v !== 'string') return null;
+  const m = v.trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!m || +m[2] >= 60) return null;
+  const s = (+m[1]) * 60 + (+m[2]);
+  return s > 0 ? s : null;
+}
+
+const paceToKmh = secPerKm => 3600 / secPerKm;
+
+function fmtTime(sec) {
+  sec = Math.max(0, Math.round(sec));
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  const ss = String(s).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+}
+
+function fmtPace(kmh) {
+  if (!(kmh > 0.5)) return '–';
+  return fmtTime(3600 / kmh);
+}
+
+const fmtSpeed = kmh => (kmh == null ? '–' : kmh.toFixed(1).replace('.', ',') + ' km/u');
+const fmtKm = m => (m / 1000).toFixed(2).replace('.', ',');
+
+function speedSpecOf(step) {
+  const spec = {};
+  if (step.speed != null) spec.speed = step.speed;
+  else if (step.pace != null) spec.pace = step.pace;
+  else if (step.zone != null) spec.zone = step.zone;
+  if (step.delta != null) spec.delta = step.delta;
+  return spec;
+}
+
+/** Zet een workout om in een platte lijst stappen. Gooit een Error bij ongeldige invoer. */
+function flattenWorkout(w) {
+  if (!w || typeof w !== 'object') throw new Error('Workout is geen object.');
+  if (!w.name || typeof w.name !== 'string') throw new Error('"name" ontbreekt.');
+  if (!Array.isArray(w.steps) || !w.steps.length) throw new Error('"steps" ontbreekt of is leeg.');
+  const out = [];
+  const walk = (steps, path, depth, suffix) => {
+    if (depth > 5) throw new Error('Herhalingen te diep genest.');
+    steps.forEach((st, i) => {
+      const where = `${path}${i + 1}`;
+      if (!st || typeof st !== 'object') throw new Error(`Stap ${where} is ongeldig.`);
+      if (st.repeat != null) {
+        const n = st.repeat;
+        if (!Number.isInteger(n) || n < 1 || n > 100) throw new Error(`Stap ${where}: "repeat" moet een geheel getal 1–100 zijn.`);
+        if (!Array.isArray(st.steps) || !st.steps.length) throw new Error(`Stap ${where}: herhaling zonder "steps".`);
+        for (let r = 1; r <= n; r++) walk(st.steps, where + '.', depth + 1, `${suffix} ${r}/${n}`);
+        return;
+      }
+      const dur = st.duration != null ? parseDuration(st.duration) : null;
+      const dist = st.distance != null ? Number(st.distance) : null;
+      if (st.duration != null && dur == null) throw new Error(`Stap ${where}: ongeldige duration "${st.duration}".`);
+      if (st.distance != null && !(dist > 0)) throw new Error(`Stap ${where}: ongeldige distance.`);
+      if ((dur == null) === (dist == null)) throw new Error(`Stap ${where}: geef óf "duration" óf "distance".`);
+      const nSpec = ['speed', 'pace', 'zone'].filter(k => st[k] != null).length;
+      if (nSpec !== 1) throw new Error(`Stap ${where}: geef precies één van "speed", "pace" of "zone".`);
+      if (st.speed != null && !(Number(st.speed) > 0)) throw new Error(`Stap ${where}: ongeldige speed.`);
+      if (st.pace != null && parsePace(st.pace) == null) throw new Error(`Stap ${where}: ongeldige pace "${st.pace}" (gebruik m:ss).`);
+      if (st.zone != null && !ZONE_NAMES.includes(st.zone)) throw new Error(`Stap ${where}: onbekende zone "${st.zone}" (${ZONE_NAMES.join(', ')}).`);
+      if (st.delta != null && !isFinite(Number(st.delta))) throw new Error(`Stap ${where}: ongeldige delta.`);
+      out.push({
+        label: ((st.label || 'Stap') + suffix).trim(),
+        durationS: dur, distanceM: dist, spec: speedSpecOf(st),
+      });
+      if (out.length > 1000) throw new Error('Meer dan 1000 stappen.');
+    });
+  };
+  walk(w.steps, '', 0, '');
+  return out;
+}
+
+function resolveSpeed(spec, zones, range) {
+  let kmh;
+  if (spec.speed != null) kmh = Number(spec.speed);
+  else if (spec.pace != null) kmh = paceToKmh(parsePace(spec.pace));
+  else if (spec.zone != null) {
+    const p = parsePace(zones[spec.zone]);
+    if (!p) throw new Error(`Zone ${spec.zone} heeft geen geldig tempo.`);
+    kmh = paceToKmh(p);
+  }
+  if (spec.delta != null) kmh += Number(spec.delta);
+  return clampSpeed(kmh, range);
+}
+
+function clampSpeed(kmh, range) {
+  const inc = range.inc > 0 ? range.inc : 0.1;
+  kmh = Math.min(range.max, Math.max(range.min, kmh));
+  kmh = Math.round(kmh / inc) * inc;
+  return Math.round(Math.min(range.max, Math.max(range.min, kmh)) * 100) / 100;
+}
+
+function estimateWorkout(steps, zones, range) {
+  let t = 0, d = 0;
+  for (const s of steps) {
+    const v = resolveSpeed(s.spec, zones, range) / 3.6;
+    if (s.durationS) { t += s.durationS; d += s.durationS * v; }
+    else { d += s.distanceM; t += s.distanceM / v; }
+  }
+  return { seconds: t, meters: d };
+}
+
+/** FTMS Treadmill Data (0x2ACD). */
+function parseTreadmillData(dv) {
+  const r = {};
+  if (dv.byteLength < 2) return r;
+  let o = 2;
+  const flags = dv.getUint16(0, true);
+  r.flags = flags;
+  const has = n => o + n <= dv.byteLength;
+  if (!(flags & 0x0001)) { if (has(2)) r.speed = dv.getUint16(o, true) / 100; o += 2; }
+  if (flags & 0x0002) { if (has(2)) r.avgSpeed = dv.getUint16(o, true) / 100; o += 2; }
+  if (flags & 0x0004) { if (has(3)) r.totalDistance = dv.getUint16(o, true) | (dv.getUint8(o + 2) << 16); o += 3; }
+  if (flags & 0x0008) { if (has(4)) { r.incline = dv.getInt16(o, true) / 10; } o += 4; }
+  if (flags & 0x0010) o += 4;
+  if (flags & 0x0020) o += 1;
+  if (flags & 0x0040) o += 1;
+  if (flags & 0x0080) { if (has(2)) r.energy = dv.getUint16(o, true); o += 5; }
+  if (flags & 0x0100) { if (has(1)) r.hr = dv.getUint8(o); o += 1; }
+  if (flags & 0x0200) o += 1;
+  if (flags & 0x0400) { if (has(2)) r.elapsed = dv.getUint16(o, true); o += 2; }
+  return r;
+}
+
+function hex(dv) {
+  const a = [];
+  for (let i = 0; i < dv.byteLength; i++) a.push(dv.getUint8(i).toString(16).padStart(2, '0'));
+  return a.join(' ');
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ======================= Opslag ======================= */
+
+const store = {
+  get(key, fallback) {
+    try { const v = localStorage.getItem(key); return v == null ? fallback : JSON.parse(v); }
+    catch (e) { return fallback; }
+  },
+  set(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* negeren */ } },
+};
+
+/* ======================= Bluetooth ======================= */
+
+class Treadmill {
+  constructor() {
+    this.device = null; this.cp = null; this.connected = false; this.hasControl = false;
+    this.range = { min: 1.0, max: 18, inc: 0.1 };
+    this.queue = Promise.resolve(); this.pending = null;
+    this.onData = () => {}; this.onStatus = () => {}; this.onConnection = () => {}; this.log = () => {};
+    this.rawLog = false;
+    this._onDisc = this._onDisc.bind(this);
+  }
+
+  optionalServices(extra) {
+    const list = [...BASE_OPTIONAL_SERVICES];
+    for (const raw of (extra || '').split(',').map(s => s.trim()).filter(Boolean)) {
+      if (/^0x[0-9a-f]{4}$/i.test(raw)) list.push(parseInt(raw, 16));
+      else if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(raw)) list.push(raw.toLowerCase());
+      else this.log(`Genegeerd (geen geldige UUID): ${raw}`);
+    }
+    return list;
+  }
+
+  async connect({ acceptAll, extra }) {
+    if (!navigator.bluetooth) throw new Error('Deze browser ondersteunt geen Bluetooth. Open de pagina in Bluefy.');
+    const optionalServices = this.optionalServices(extra);
+    const opts = acceptAll
+      ? { acceptAllDevices: true, optionalServices }
+      : { filters: [{ services: [FTMS.service] }, { namePrefix: 'KS' }, { namePrefix: 'KingSmith' }], optionalServices };
+    const dev = await navigator.bluetooth.requestDevice(opts);
+    if (this.device && this.device !== dev) this.device.removeEventListener('gattserverdisconnected', this._onDisc);
+    this.device = dev;
+    dev.addEventListener('gattserverdisconnected', this._onDisc);
+    this.log(`Apparaat gekozen: ${dev.name || '(naamloos)'} ${dev.id || ''}`);
+    await this._setup();
+  }
+
+  async reconnect() {
+    if (!this.device) throw new Error('Nog geen apparaat gekozen.');
+    await this._setup();
+  }
+
+  async _setup() {
+    this.onConnection('busy');
+    const server = await this.device.gatt.connect();
+    this.server = server;
+    let svc;
+    try { svc = await server.getPrimaryService(FTMS.service); }
+    catch (e) { throw new Error('De band biedt geen FTMS-dienst (0x1826) aan. Kijk op het tabblad Diagnose welke diensten er wel zijn.'); }
+
+    this.cp = await svc.getCharacteristic(FTMS.controlPoint);
+    this.cp.addEventListener('characteristicvaluechanged', e => this._onCp(e.target.value));
+    await this.cp.startNotifications();
+
+    try {
+      const td = await svc.getCharacteristic(FTMS.treadmillData);
+      td.addEventListener('characteristicvaluechanged', e => {
+        const dv = e.target.value;
+        if (this.rawLog) this.log(`data ${hex(dv)}`);
+        this.onData(parseTreadmillData(dv));
+      });
+      await td.startNotifications();
+    } catch (e) { this.log('Geen treadmill data-karakteristiek: ' + e.message); }
+
+    try {
+      const st = await svc.getCharacteristic(FTMS.status);
+      st.addEventListener('characteristicvaluechanged', e => {
+        const dv = e.target.value;
+        const op = dv.getUint8(0), param = dv.byteLength > 1 ? dv.getUint8(1) : null;
+        this.log(`status ${STATUS_NAME[op] || '0x' + op.toString(16)} (${hex(dv)})`);
+        if (op === 0xff) this.hasControl = false;
+        this.onStatus({ op, param, dv });
+      });
+      await st.startNotifications();
+    } catch (e) { this.log('Geen status-karakteristiek: ' + e.message); }
+
+    try {
+      const sr = await svc.getCharacteristic(FTMS.speedRange);
+      const dv = await sr.readValue();
+      const min = dv.getUint16(0, true) / 100, max = dv.getUint16(2, true) / 100, inc = dv.getUint16(4, true) / 100;
+      if (max > min && max <= 40) this.range = { min: Math.max(0.5, min), max, inc: inc > 0 ? inc : 0.1 };
+      this.log(`Snelheidsbereik band: ${min}–${max} km/u, stap ${inc}`);
+    } catch (e) { this.log('Snelheidsbereik niet uit te lezen, standaard 1–18 km/u.'); }
+
+    this.connected = true; this.hasControl = false;
+    this.queue = Promise.resolve(); this.pending = null;
+    this.onConnection('on');
+    this.log('Verbonden.');
+  }
+
+  _onDisc() {
+    this.connected = false; this.hasControl = false;
+    if (this.pending) { this.pending.resolve({ op: this.pending.op, result: null }); this.pending = null; }
+    this.log('Verbinding verbroken.');
+    this.onConnection('off');
+  }
+
+  disconnect() { if (this.device && this.device.gatt.connected) this.device.gatt.disconnect(); }
+
+  _onCp(dv) {
+    if (this.rawLog || dv.getUint8(0) === 0x80) this.log(`cp ← ${hex(dv)}`);
+    if (dv.getUint8(0) !== 0x80 || dv.byteLength < 3) return;
+    const op = dv.getUint8(1), result = dv.getUint8(2);
+    if (this.pending && this.pending.op === op) { this.pending.resolve({ op, result }); this.pending = null; }
+  }
+
+  async _write(bytes) {
+    const buf = new Uint8Array(bytes);
+    if (this.cp.writeValueWithResponse) return this.cp.writeValueWithResponse(buf);
+    return this.cp.writeValue(buf);
+  }
+
+  command(bytes) {
+    const p = this.queue.then(() => this._cmd(bytes));
+    this.queue = p.catch(() => {});
+    return p;
+  }
+
+  async _cmd(bytes) {
+    if (!this.connected || !this.cp) throw new Error('Niet verbonden.');
+    const op = bytes[0];
+    const resp = new Promise(resolve => {
+      const entry = { op, resolve };
+      this.pending = entry;
+      setTimeout(() => { if (this.pending === entry) { this.pending = null; resolve({ op, result: null }); } }, 3000);
+    });
+    this.log(`cp → ${OP_NAME[op] || op} [${bytes.map(b => b.toString(16).padStart(2, '0')).join(' ')}]`);
+    await this._write(bytes);
+    const r = await resp;
+    this.log(`   ${OP_NAME[op] || op}: ${r.result == null ? 'geen antwoord (timeout)' : (RESULT[r.result] || r.result)}`);
+    return r;
+  }
+
+  async ensureControl(force) {
+    if (this.hasControl && !force) return;
+    const r = await this.command([OP.requestControl]);
+    if (r.result === 5) throw new Error('De band weigert besturing (Control not permitted). Mogelijk is een KingSmith-ontgrendeling nodig; stuur me het diagnoselog.');
+    if (r.result === 1 || r.result == null) this.hasControl = true;
+    else throw new Error(`Request control: ${RESULT[r.result] || r.result}`);
+  }
+
+  async _withControl(bytes) {
+    await this.ensureControl();
+    let r = await this.command(bytes);
+    if (r.result === 5) { this.hasControl = false; await this.ensureControl(true); r = await this.command(bytes); }
+    return r;
+  }
+
+  start() { return this._withControl([OP.start]); }
+  stop() { return this._withControl([OP.stopPause, 0x01]); }
+  async pause() {
+    const r = await this._withControl([OP.stopPause, 0x02]);
+    if (r.result === 2 || r.result === 3 || r.result === 4) return this.stop();
+    return r;
+  }
+  setSpeed(kmh) {
+    const v = Math.round(kmh * 100);
+    return this._withControl([OP.setSpeed, v & 0xff, (v >> 8) & 0xff]);
+  }
+
+  /** Noodstop: buiten de wachtrij om, met herhaalpogingen. */
+  async emergencyStop() {
+    if (!this.connected || !this.cp) return false;
+    for (let i = 0; i < 6; i++) {
+      try {
+        await this._write([OP.stopPause, 0x01]);
+        this.log('NOODSTOP verstuurd.');
+        if (!this.hasControl) {
+          await sleep(150);
+          await this._write([OP.requestControl]);
+          await sleep(150);
+          await this._write([OP.stopPause, 0x01]);
+        }
+        return true;
+      } catch (e) {
+        this.log(`Noodstop poging ${i + 1} mislukt: ${e.message}`);
+        await sleep(200);
+      }
+    }
+    return false;
+  }
+}
+
+/* ======================= App ======================= */
+
+const $ = id => document.getElementById(id);
+const tm = new Treadmill();
+let settings = Object.assign({}, DEFAULT_SETTINGS, store.get('lb.settings', {}));
+settings.zones = Object.assign({}, DEFAULT_SETTINGS.zones, settings.zones || {});
+let customWorkouts = store.get('lb.workouts', []);
+if (!Array.isArray(customWorkouts)) customWorkouts = [];
+
+const live = { speed: null, speedAt: 0, lastTD: null, hasTD: false, prevSpeed: 0, lastSpeedT: 0, hr: null, seenMoving: false, zeroSince: null };
+const run = {
+  state: 'idle', // idle | starting | running | paused | finished
+  workout: null, steps: [], idx: 0, elapsedMs: 0, lastTick: 0,
+  stepStartMs: 0, distM: 0, stepStartDist: 0, target: null, manual: 0,
+  beepedAt: null, verify: null, pauseReason: '',
+};
+let audioCtx = null, wakeLock = null, toastTimer = null, logLines = [];
+
+function range() { return { min: tm.range.min, max: Math.min(tm.range.max, settings.maxSpeed || 18), inc: tm.range.inc }; }
+function allWorkouts() {
+  return [...PRESETS.map(w => ({ w, preset: true })), ...customWorkouts.map(w => ({ w, preset: false }))];
+}
+
+function log(msg) {
+  const t = new Date();
+  const ts = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}:${String(t.getSeconds()).padStart(2, '0')}`;
+  logLines.push(`${ts} ${msg}`);
+  if (logLines.length > 500) logLines = logLines.slice(-400);
+  const el = $('log');
+  if (el) { el.textContent = logLines.join('\n'); el.scrollTop = el.scrollHeight; }
+}
+
+function toast(msg, ms = 4000) {
+  const el = $('toast');
+  el.textContent = msg; el.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), ms);
+}
+
+function banner(msg, kind) {
+  const el = $('banner');
+  if (!msg) { el.classList.add('hidden'); return; }
+  el.textContent = msg;
+  el.className = 'banner' + (kind === 'info' ? ' info' : '');
+}
+
+/* ---------- Audio & wake lock ---------- */
+
+function unlockAudio() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch (e) { /* geen audio */ }
+}
+function beep(freq = 880, dur = 0.12) {
+  if (!settings.beep || !audioCtx) return;
+  try {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.frequency.value = freq; o.connect(g); g.connect(audioCtx.destination);
+    const t = audioCtx.currentTime;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.4, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.start(t); o.stop(t + dur + 0.02);
+  } catch (e) { /* negeren */ }
+}
+async function keepAwake() {
+  try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } }
+  catch (e) { /* niet ondersteund */ }
+}
+function releaseAwake() { try { if (wakeLock) wakeLock.release(); } catch (e) { /* */ } wakeLock = null; }
+
+/* ---------- Data van de band ---------- */
+
+tm.log = log;
+tm.onData = d => {
+  const t = performance.now();
+  if (d.speed !== undefined) {
+    live.speed = d.speed; live.speedAt = t;
+    if (d.speed > 0.2) { live.seenMoving = true; live.zeroSince = null; }
+    else if (live.zeroSince == null) live.zeroSince = t;
+  }
+  if (d.hr) live.hr = d.hr;
+  let delta = 0;
+  if (d.totalDistance !== undefined) {
+    live.hasTD = true;
+    if (live.lastTD != null) { const dd = d.totalDistance - live.lastTD; if (dd >= 0 && dd < 100) delta = dd; }
+    live.lastTD = d.totalDistance;
+  } else if (!live.hasTD && d.speed !== undefined && live.lastSpeedT) {
+    const dt = Math.min((t - live.lastSpeedT) / 1000, 2);
+    delta = live.prevSpeed / 3.6 * dt;
+  }
+  if (d.speed !== undefined) { live.prevSpeed = d.speed; live.lastSpeedT = t; }
+  if (run.state === 'running') run.distM += delta;
+};
+
+tm.onStatus = ({ op, param }) => {
+  if (run.state !== 'running') return;
+  if (op === 0x03) localPause('Gestopt met het veiligheidskoord.');
+  else if (op === 0x02) localPause(param === 0x02 ? 'Gepauzeerd op de band.' : 'Gestopt op de band.');
+};
+
+tm.onConnection = state => {
+  const el = $('conn');
+  el.className = 'pill' + (state === 'on' ? ' on' : state === 'busy' ? ' busy' : '');
+  el.textContent = state === 'on' ? (tm.device && tm.device.name ? tm.device.name : 'Verbonden') : state === 'busy' ? 'Verbinden…' : 'Niet verbonden';
+  $('btnConnect').textContent = state === 'on' ? 'Verbreek' : 'Verbind';
+  if (state === 'off') {
+    live.speed = null;
+    if (run.state === 'running' || run.state === 'starting') {
+      localPause('Verbinding verbroken');
+      banner('Verbinding verbroken. De band draait mogelijk door: gebruik de stopknop of het koord op de band. Opnieuw verbinden…');
+      tryReconnect();
+    }
+  } else if (state === 'on') {
+    banner(null);
+  }
+  render();
+};
+
+async function tryReconnect() {
+  for (let i = 0; i < 3; i++) {
+    await sleep(1500);
+    if (tm.connected) return;
+    try { await tm.reconnect(); toast('Opnieuw verbonden. Druk op Hervat om verder te gaan.'); return; }
+    catch (e) { log(`Herverbinden ${i + 1} mislukt: ${e.message}`); }
+  }
+  banner('Herverbinden mislukt. Druk op Verbind.');
+}
+
+/* ---------- Workout-runner ---------- */
+
+function currentStep() { return run.steps[run.idx] || null; }
+
+function stepTarget(step) { return clampSpeed(resolveSpeed(step.spec, settings.zones, range()) + run.manual, range()); }
+
+async function applySpeed() {
+  const step = currentStep();
+  if (!step) return;
+  const kmh = stepTarget(step);
+  run.target = kmh;
+  try {
+    const r = await tm.setSpeed(kmh);
+    if (r.result === 3) toast(`Band weigert ${fmtSpeed(kmh)} (buiten bereik).`);
+    run.verify = { at: performance.now() + 3500, from: live.speed, target: kmh, retried: false };
+  } catch (e) { toast('Snelheid zetten mislukt: ' + e.message); }
+}
+
+async function waitForBelt(timeoutMs) {
+  const t0 = performance.now();
+  while (performance.now() - t0 < timeoutMs) {
+    if (live.speed != null && live.speed > 0.2) return true;
+    if (run.state !== 'starting') return false;
+    await sleep(200);
+  }
+  return false;
+}
+
+async function startOrResume() {
+  if (!tm.connected) { toast('Eerst verbinden met de band.'); return; }
+  const resuming = run.state === 'paused';
+  if (!resuming) {
+    const sel = allWorkouts()[+$('selWorkout').value];
+    if (!sel) return;
+    try { run.steps = flattenWorkout(sel.w); } catch (e) { toast(e.message); return; }
+    run.workout = sel.w; run.idx = 0; run.elapsedMs = 0; run.stepStartMs = 0;
+    run.distM = 0; run.stepStartDist = 0; run.manual = 0; run.beepedAt = null;
+  }
+  unlockAudio(); keepAwake();
+  run.state = 'starting'; run.pauseReason = '';
+  render();
+  try {
+    await tm.ensureControl();
+    await tm.start();
+  } catch (e) { run.state = resuming ? 'paused' : 'idle'; toast(e.message); render(); return; }
+  const moving = await waitForBelt(6000);
+  if (run.state !== 'starting') return; // tussendoor gestopt
+  if (!moving) log('Band meldt nog geen snelheid; workout start toch.');
+  live.zeroSince = null; live.seenMoving = moving;
+  run.state = 'running'; run.lastTick = performance.now();
+  if (!resuming) beep(1200, 0.25);
+  await applySpeed();
+  render();
+}
+
+function localPause(reason) {
+  if (run.state !== 'running' && run.state !== 'starting') return;
+  run.state = 'paused'; run.pauseReason = reason || ''; run.verify = null;
+  toast(reason ? `Gepauzeerd: ${reason}` : 'Gepauzeerd');
+  render();
+}
+
+async function userPause() {
+  localPause('');
+  try { await tm.pause(); } catch (e) { toast('Pauze naar band mislukt: ' + e.message); }
+}
+
+async function userStop() {
+  const wasActive = run.state !== 'idle' && run.state !== 'finished';
+  run.state = wasActive ? 'finished' : run.state; run.verify = null;
+  const ok = await tm.emergencyStop();
+  if (!ok) toast('Stop niet verstuurd: gebruik de stopknop op de band!', 6000);
+  if (wasActive) { releaseAwake(); run.pauseReason = 'Gestopt'; }
+  render();
+}
+
+async function advance(manual) {
+  if (run.state !== 'running' && !(manual && run.state === 'paused')) return;
+  run.idx++;
+  run.stepStartMs = run.elapsedMs; run.stepStartDist = run.distM; run.manual = 0; run.beepedAt = null;
+  if (run.idx >= run.steps.length) { finish(); return; }
+  beep(1200, 0.3);
+  if (run.state === 'running') await applySpeed();
+  render();
+}
+
+async function finish() {
+  run.state = 'finished'; run.idx = run.steps.length; run.verify = null;
+  beep(660, 0.2); setTimeout(() => beep(990, 0.4), 250);
+  toast('Workout klaar.');
+  releaseAwake();
+  render();
+  if (settings.stopAtEnd) { try { await tm.stop(); } catch (e) { toast('Stoppen mislukt: ' + e.message); } }
+}
+
+async function adjust(sign) {
+  if (run.state !== 'running') return;
+  const step = currentStep();
+  if (!step) return;
+  const base = resolveSpeed(step.spec, settings.zones, range());
+  const next = clampSpeed(base + run.manual + sign * (settings.adjust || 0.1), range());
+  run.manual = Math.round((next - base) * 100) / 100;
+  await applySpeed();
+  render();
+}
+
+function stepProgress(step) {
+  const el = (run.elapsedMs - run.stepStartMs) / 1000;
+  if (step.durationS) {
+    const rem = step.durationS - el;
+    return { done: rem <= 0, frac: Math.min(1, el / step.durationS), remainS: rem, label: fmtTime(Math.ceil(Math.max(0, rem))) };
+  }
+  const cov = run.distM - run.stepStartDist;
+  const remM = step.distanceM - cov;
+  const v = (live.speed || run.target || 1) / 3.6;
+  return { done: remM <= 0, frac: Math.min(1, cov / step.distanceM), remainS: remM / v, label: `${Math.max(0, Math.ceil(remM))} m` };
+}
+
+function tick() {
+  const now = performance.now();
+  if (run.state === 'running') {
+    run.elapsedMs += now - run.lastTick;
+    const step = currentStep();
+    if (step) {
+      const p = stepProgress(step);
+      const secLeft = Math.ceil(p.remainS);
+      if (secLeft <= 3 && secLeft >= 1 && run.beepedAt !== secLeft && run.idx < run.steps.length) { run.beepedAt = secLeft; beep(880, 0.1); }
+      if (p.done) advance(false);
+    }
+    // Band reageerde niet op snelheidscommando: één keer opnieuw sturen.
+    if (run.verify && now >= run.verify.at) {
+      const v = run.verify; run.verify = null;
+      if (live.speed != null && v.from != null && Math.abs(live.speed - v.from) < 0.05 && Math.abs(live.speed - v.target) > 0.15 && !v.retried) {
+        log('Band reageerde niet op snelheid; opnieuw sturen.');
+        tm.setSpeed(v.target).catch(() => {});
+      }
+    }
+    // Band staat stil terwijl workout loopt (stop op de band zelf).
+    if (live.seenMoving && live.zeroSince != null && now - live.zeroSince > 2500) localPause('Band staat stil.');
+  }
+  run.lastTick = now;
+  render();
+}
+
+/* ---------- Rendering ---------- */
+
+function render() {
+  const step = currentStep();
+  const st = run.state;
+  const R = range();
+
+  // Stap
+  if (st === 'idle') {
+    $('stepLabel').textContent = 'Klaar om te starten';
+    const first = (() => { try { return flattenWorkout(allWorkouts()[+$('selWorkout').value].w)[0]; } catch (e) { return null; } })();
+    $('stepRemain').textContent = first ? (first.durationS ? fmtTime(first.durationS) : `${first.distanceM} m`) : '0:00';
+    $('stepBar').style.width = '0%';
+    if (first) { const k = clampSpeed(resolveSpeed(first.spec, settings.zones, R), R); $('tPace').textContent = fmtPace(k); $('tSpeed').textContent = fmtSpeed(k); }
+  } else if (st === 'finished') {
+    $('stepLabel').textContent = run.pauseReason === 'Gestopt' ? 'Gestopt' : 'Klaar 🎉';
+    $('stepRemain').textContent = fmtTime(run.elapsedMs / 1000);
+    $('stepBar').style.width = '100%';
+    $('tPace').textContent = '–'; $('tSpeed').textContent = '–';
+  } else if (step) {
+    const p = stepProgress(step);
+    let lbl = step.label;
+    if (st === 'starting') lbl = 'Band start…';
+    else if (st === 'paused') lbl = `Gepauzeerd${run.pauseReason ? ' – ' + run.pauseReason : ''}`;
+    $('stepLabel').textContent = lbl;
+    $('stepRemain').textContent = p.label;
+    $('stepBar').style.width = (p.frac * 100).toFixed(1) + '%';
+    const k = stepTarget(step);
+    $('tPace').textContent = fmtPace(k);
+    $('tSpeed').textContent = fmtSpeed(k) + (run.manual ? ` (${run.manual > 0 ? '+' : ''}${run.manual.toFixed(1).replace('.', ',')})` : '');
+  }
+
+  // Band
+  const fresh = live.speed != null && performance.now() - live.speedAt < 5000;
+  $('aPace').textContent = fresh ? fmtPace(live.speed) : '–';
+  $('aSpeed').textContent = fresh ? fmtSpeed(live.speed) + (live.hr ? ` · ${live.hr} bpm` : '') : (tm.connected ? 'wacht op data' : '–');
+
+  // Totaal
+  $('totTime').textContent = fmtTime(run.elapsedMs / 1000);
+  $('totDist').textContent = fmtKm(run.distM);
+  $('stepNo').textContent = run.steps.length && st !== 'idle' ? `${Math.min(run.idx + 1, run.steps.length)}/${run.steps.length}` : '–';
+  if (run.steps.length && st !== 'idle') {
+    try {
+      const est = estimateWorkout(run.steps, settings.zones, R).seconds;
+      $('totBar').style.width = Math.min(100, run.elapsedMs / 10 / est).toFixed(1) + '%';
+    } catch (e) { /* */ }
+  } else $('totBar').style.width = '0%';
+
+  // Volgende
+  const nxt = (st === 'running' || st === 'paused' || st === 'starting') ? run.steps[run.idx + 1] : null;
+  if (nxt) {
+    const k = clampSpeed(resolveSpeed(nxt.spec, settings.zones, R), R);
+    $('nextStep').textContent = `Hierna: ${nxt.label} · ${nxt.durationS ? fmtTime(nxt.durationS) : nxt.distanceM + ' m'} @ ${fmtPace(k)} /km`;
+  } else $('nextStep').textContent = (st === 'running' || st === 'paused') ? 'Laatste stap' : '';
+
+  // Knoppen
+  const b = $('btnStart');
+  if (st === 'running') { b.textContent = 'Pauze'; b.className = 'btn pause'; b.disabled = false; }
+  else if (st === 'starting') { b.textContent = 'Start…'; b.className = 'btn go'; b.disabled = true; }
+  else if (st === 'paused') { b.textContent = 'Hervat'; b.className = 'btn go'; b.disabled = !tm.connected; }
+  else { b.textContent = st === 'finished' ? 'Opnieuw' : 'Start'; b.className = 'btn go'; b.disabled = !tm.connected; }
+  $('btnMinus').disabled = $('btnPlus').disabled = st !== 'running';
+  $('btnSkip').disabled = !(st === 'running' || st === 'paused');
+  $('selWorkout').disabled = st === 'running' || st === 'starting' || st === 'paused';
+}
+
+/* ---------- Workout-lijsten & editor ---------- */
+
+function fillSelects() {
+  const all = allWorkouts();
+  const prevTrain = $('selWorkout').value, prevEdit = $('selEdit').value;
+  const opts = all.map((x, i) => `<option value="${i}">${escapeHtml(x.w.name)}${x.preset ? ' (standaard)' : ''}</option>`).join('');
+  $('selWorkout').innerHTML = opts;
+  $('selEdit').innerHTML = opts;
+  if (prevTrain && +prevTrain < all.length) $('selWorkout').value = prevTrain;
+  else { const saved = store.get('lb.lastWorkout', 0); if (saved < all.length) $('selWorkout').value = String(saved); }
+  if (prevEdit && +prevEdit < all.length) $('selEdit').value = prevEdit;
+  updateSummary();
+}
+
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+function updateSummary() {
+  const sel = allWorkouts()[+$('selWorkout').value];
+  if (!sel) { $('wSummary').textContent = ''; return; }
+  try {
+    const steps = flattenWorkout(sel.w);
+    const est = estimateWorkout(steps, settings.zones, range());
+    $('wSummary').textContent = `${steps.length} stappen · ±${fmtTime(est.seconds)} · ±${fmtKm(est.meters)} km`;
+  } catch (e) { $('wSummary').textContent = 'Fout: ' + e.message; }
+  if (run.state === 'idle' || run.state === 'finished') render();
+}
+
+function loadEditor() {
+  const sel = allWorkouts()[+$('selEdit').value];
+  $('editor').value = sel ? JSON.stringify(sel.w, null, 2) : '';
+  $('editMsg').textContent = sel && sel.preset ? 'Standaardworkout: opslaan maakt een eigen kopie.' : '';
+}
+
+function parseEditor() {
+  let w;
+  try { w = JSON.parse($('editor').value); } catch (e) { throw new Error('Geen geldige JSON: ' + e.message); }
+  const steps = flattenWorkout(w);
+  return { w, steps };
+}
+
+function validateEditor() {
+  try {
+    const { steps } = parseEditor();
+    const est = estimateWorkout(steps, settings.zones, range());
+    $('editMsg').textContent = `✓ Geldig: ${steps.length} stappen, ±${fmtTime(est.seconds)}, ±${fmtKm(est.meters)} km.`;
+    return true;
+  } catch (e) { $('editMsg').textContent = '✗ ' + e.message; return false; }
+}
+
+function saveEditor() {
+  let w;
+  try { ({ w } = parseEditor()); } catch (e) { $('editMsg').textContent = '✗ ' + e.message; return; }
+  if (PRESETS.some(p => p.name === w.name)) w.name += ' (eigen)';
+  const i = customWorkouts.findIndex(x => x.name === w.name);
+  if (i >= 0) customWorkouts[i] = w; else customWorkouts.push(w);
+  store.set('lb.workouts', customWorkouts);
+  fillSelects();
+  const idx = allWorkouts().findIndex(x => !x.preset && x.w.name === w.name);
+  $('selEdit').value = String(idx);
+  loadEditor();
+  $('editMsg').textContent = `✓ Opgeslagen als "${w.name}".`;
+}
+
+function deleteEditor() {
+  const sel = allWorkouts()[+$('selEdit').value];
+  if (!sel || sel.preset) { $('editMsg').textContent = 'Standaardworkouts kun je niet verwijderen.'; return; }
+  customWorkouts = customWorkouts.filter(x => x !== sel.w);
+  store.set('lb.workouts', customWorkouts);
+  $('selEdit').value = '0';
+  fillSelects(); loadEditor();
+  $('editMsg').textContent = 'Verwijderd.';
+}
+
+function importFile(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    let data;
+    try { data = JSON.parse(reader.result); } catch (e) { $('editMsg').textContent = '✗ Geen geldige JSON.'; return; }
+    const list = Array.isArray(data) ? data : [data];
+    let ok = 0; const errs = [];
+    for (const w of list) {
+      try {
+        flattenWorkout(w);
+        if (PRESETS.some(p => p.name === w.name)) w.name += ' (eigen)';
+        const i = customWorkouts.findIndex(x => x.name === w.name);
+        if (i >= 0) customWorkouts[i] = w; else customWorkouts.push(w);
+        ok++;
+      } catch (e) { errs.push(`${w && w.name ? w.name : '?'}: ${e.message}`); }
+    }
+    store.set('lb.workouts', customWorkouts);
+    fillSelects();
+    $('editMsg').textContent = `${ok} geïmporteerd.` + (errs.length ? ' Fouten: ' + errs.join(' | ') : '');
+  };
+  reader.readAsText(file);
+}
+
+async function copyText(text, what) {
+  try { await navigator.clipboard.writeText(text); toast(`${what} gekopieerd.`); }
+  catch (e) {
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast(`${what} gekopieerd.`); } catch (e2) { toast('Kopiëren mislukt.'); }
+    ta.remove();
+  }
+}
+
+/* ---------- Instellingen ---------- */
+
+function loadSettingsUI() {
+  for (const z of ZONE_NAMES) $('z' + z).value = settings.zones[z];
+  $('sAdjust').value = String(settings.adjust).replace('.', ',');
+  $('sMax').value = String(settings.maxSpeed).replace('.', ',');
+  $('sStopEnd').checked = !!settings.stopAtEnd;
+  $('sBeep').checked = !!settings.beep;
+  $('sAcceptAll').checked = !!settings.acceptAll;
+  $('sExtra').value = settings.extraServices || '';
+}
+
+function saveSettingsUI() {
+  for (const z of ZONE_NAMES) {
+    const v = $('z' + z).value.trim();
+    if (parsePace(v)) { settings.zones[z] = v; $('z' + z).style.borderColor = ''; }
+    else $('z' + z).style.borderColor = 'var(--stop)';
+  }
+  const num = s => parseFloat(String(s).replace(',', '.'));
+  const a = num($('sAdjust').value); if (a > 0 && a <= 2) settings.adjust = a;
+  const m = num($('sMax').value); if (m >= 3 && m <= 30) settings.maxSpeed = m;
+  settings.stopAtEnd = $('sStopEnd').checked;
+  settings.beep = $('sBeep').checked;
+  settings.acceptAll = $('sAcceptAll').checked;
+  settings.extraServices = $('sExtra').value.trim();
+  store.set('lb.settings', settings);
+  updateSummary();
+}
+
+/* ---------- Diagnose ---------- */
+
+async function scanServices() {
+  const out = $('dServices');
+  if (!tm.connected || !tm.server) { out.innerHTML = '<p class="muted">Eerst verbinden.</p>'; return; }
+  out.innerHTML = '<p class="muted">Bezig…</p>';
+  const lines = [];
+  try {
+    const services = await tm.server.getPrimaryServices();
+    for (const s of services) {
+      lines.push(`<li><b>${s.uuid}</b><ul>`);
+      log(`dienst ${s.uuid}`);
+      let chars = [];
+      try { chars = await s.getCharacteristics(); } catch (e) { lines.push(`<li>karakteristieken niet leesbaar: ${escapeHtml(e.message)}</li>`); }
+      for (const c of chars) {
+        const p = c.properties;
+        const props = ['read', 'write', 'writeWithoutResponse', 'notify', 'indicate'].filter(k => p[k]).join(',');
+        let val = '';
+        if (p.read) { try { const dv = await c.readValue(); val = ' = ' + hex(dv); } catch (e) { val = ' (lezen mislukt)'; } }
+        lines.push(`<li>${c.uuid} [${props}]${escapeHtml(val)}</li>`);
+        log(`  kar ${c.uuid} [${props}]${val}`);
+      }
+      lines.push('</ul></li>');
+    }
+    out.innerHTML = `<ul class="services">${lines.join('')}</ul><p class="muted">Alleen diensten uit de toegestane lijst zijn zichtbaar. Mist er iets, voeg de UUID dan toe bij Instellingen en verbind opnieuw.</p>`;
+  } catch (e) { out.innerHTML = `<p class="muted">Fout: ${escapeHtml(e.message)}</p>`; }
+}
+
+async function diag(fn) {
+  if (!tm.connected) { toast('Eerst verbinden.'); return; }
+  try { await fn(); } catch (e) { toast(e.message); log('Fout: ' + e.message); }
+}
+
+/* ---------- Init ---------- */
+
+async function onConnectClick() {
+  if (tm.connected) {
+    if (run.state === 'running' && !confirmDisconnect()) return;
+    tm.disconnect(); return;
+  }
+  try { await tm.connect({ acceptAll: settings.acceptAll, extra: settings.extraServices }); updateSummary(); }
+  catch (e) {
+    tm.onConnection('off');
+    if (e && e.name === 'NotFoundError') { log('Verbinden geannuleerd of geen apparaat gevonden.'); toast('Geen apparaat gekozen. Staat de band aan en is de KS Fit-app gesloten?'); }
+    else { log('Verbinden mislukt: ' + (e && e.message)); toast('Verbinden mislukt: ' + (e && e.message)); }
+  }
+}
+function confirmDisconnect() {
+  toast('Pauzeer of stop de workout eerst.');
+  return false;
+}
+
+function init() {
+  // Tabs
+  document.querySelectorAll('nav.tabs button').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + btn.dataset.tab));
+  }));
+
+  $('btnConnect').addEventListener('click', onConnectClick);
+  $('btnStart').addEventListener('click', () => {
+    if (run.state === 'running') userPause();
+    else if (run.state === 'idle' || run.state === 'finished' || run.state === 'paused') {
+      if (run.state === 'finished') run.state = 'idle';
+      startOrResume();
+    }
+  });
+  $('btnStop').addEventListener('click', userStop);
+  $('btnMinus').addEventListener('click', () => adjust(-1));
+  $('btnPlus').addEventListener('click', () => adjust(1));
+  $('btnSkip').addEventListener('click', () => advance(true));
+  $('selWorkout').addEventListener('change', () => { store.set('lb.lastWorkout', +$('selWorkout').value); updateSummary(); });
+
+  $('selEdit').addEventListener('change', loadEditor);
+  $('btnNew').addEventListener('click', () => {
+    $('editor').value = JSON.stringify({ name: 'Nieuwe workout', steps: [
+      { label: 'Inlopen', duration: '10:00', zone: 'Rustig' },
+      { repeat: 4, steps: [{ label: 'Blok', duration: '4:00', zone: 'CS' }, { label: 'Herstel', duration: '2:00', speed: 9 }] },
+      { label: 'Uitlopen', duration: '5:00', zone: 'Rustig' } ] }, null, 2);
+    $('editMsg').textContent = 'Pas aan en druk op Opslaan.';
+  });
+  $('btnValidate').addEventListener('click', validateEditor);
+  $('btnSave').addEventListener('click', saveEditor);
+  $('btnDelete').addEventListener('click', deleteEditor);
+  $('fileImport').addEventListener('change', e => { if (e.target.files[0]) importFile(e.target.files[0]); e.target.value = ''; });
+  $('btnExport').addEventListener('click', () => copyText(JSON.stringify(customWorkouts, null, 2), 'Eigen workouts'));
+
+  loadSettingsUI();
+  document.querySelectorAll('#tab-settings input').forEach(el => el.addEventListener('change', saveSettingsUI));
+
+  $('dControl').addEventListener('click', () => diag(() => tm.ensureControl(true)));
+  $('dStart').addEventListener('click', () => diag(() => tm.start()));
+  $('dSpeed').addEventListener('click', () => diag(() => tm.setSpeed(5.0)));
+  $('dStop').addEventListener('click', () => diag(() => tm.stop()));
+  $('dScan').addEventListener('click', scanServices);
+  $('dRaw').addEventListener('change', e => { tm.rawLog = e.target.checked; });
+  $('dCopy').addEventListener('click', () => copyText(logLines.join('\n'), 'Log'));
+  $('dClear').addEventListener('click', () => { logLines = []; $('log').textContent = ''; });
+
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (run.state === 'running' || run.state === 'paused')) keepAwake(); });
+
+  fillSelects(); loadEditor();
+  if (!navigator.bluetooth) banner('Deze browser heeft geen Bluetooth-toegang. Open deze pagina in Bluefy.', 'info');
+  log(`Klaar. Bluetooth ${navigator.bluetooth ? 'beschikbaar' : 'NIET beschikbaar'}.`);
+  render();
+  setInterval(tick, 250);
+}
+
+if (typeof document !== 'undefined') {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+}
+</script>
+</body>
+</html>
