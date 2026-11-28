@@ -586,6 +586,25 @@ function hex(dv) {
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+/** 0x1826 → "00001826-0000-1000-8000-00805f9b34fb" (strings passeren in elke implementatie). */
+const uuid16 = n => (typeof n === 'number' ? `0000${n.toString(16).padStart(4, '0')}-0000-1000-8000-00805f9b34fb` : String(n).toLowerCase());
+
+/** Leesbare omschrijving van een fout, ook als die geen Error is (Bluefy geeft soms iets zonder message). */
+function describeError(e) {
+  if (e == null) return 'onbekende fout (leeg)';
+  if (typeof e !== 'object') return `${typeof e}: ${String(e)}`;
+  const parts = [];
+  if (e.name) parts.push(e.name);
+  if (e.message) parts.push(e.message);
+  if (e.code != null && e.code !== 0) parts.push('code ' + e.code);
+  if (!parts.length) {
+    let json = '';
+    try { json = JSON.stringify(e); } catch (x) { /* */ }
+    parts.push(json && json !== '{}' ? json : String(e));
+  }
+  return parts.join(': ');
+}
+
 /* ======================= Builder & sjablonen (pure functies) ======================= */
 
 const ZONE_COLORS = { Rustig: '#5b9cf5', AeT: '#4cc38a', CS: '#f2b84b', VO2max: '#e5484d' };
@@ -1151,9 +1170,10 @@ class Treadmill {
   }
 
   optionalServices(extra) {
-    const list = [...BASE_OPTIONAL_SERVICES];
+    // Volledige 128-bit UUID-strings: werken in elke Web Bluetooth-implementatie (ook Bluefy).
+    const list = BASE_OPTIONAL_SERVICES.map(uuid16);
     for (const raw of (extra || '').split(',').map(s => s.trim()).filter(Boolean)) {
-      if (/^0x[0-9a-f]{4}$/i.test(raw)) list.push(parseInt(raw, 16));
+      if (/^0x[0-9a-f]{4}$/i.test(raw)) list.push(uuid16(parseInt(raw, 16)));
       else if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(raw)) list.push(raw.toLowerCase());
       else this.log(`Genegeerd (geen geldige UUID): ${raw}`);
     }
@@ -1165,8 +1185,11 @@ class Treadmill {
     const optionalServices = this.optionalServices(extra);
     const opts = acceptAll
       ? { acceptAllDevices: true, optionalServices }
-      : { filters: [{ services: [FTMS.service] }, { namePrefix: 'KS' }, { namePrefix: 'KingSmith' }], optionalServices };
-    const dev = await navigator.bluetooth.requestDevice(opts);
+      : { filters: [{ services: [uuid16(FTMS.service)] }, { namePrefix: 'KS' }, { namePrefix: 'KingSmith' }], optionalServices };
+    this.log(`Bluetooth-venster openen (${acceptAll ? 'alle apparaten' : 'filter FTMS/KS/KingSmith'}, ${optionalServices.length} diensten)…`);
+    let dev;
+    try { dev = await navigator.bluetooth.requestDevice(opts); }
+    catch (e) { this.log(`requestDevice mislukt: ${describeError(e)}`); throw e; }
     if (this.device && this.device !== dev) this.device.removeEventListener('gattserverdisconnected', this._onDisc);
     this.device = dev;
     dev.addEventListener('gattserverdisconnected', this._onDisc);
@@ -1181,7 +1204,10 @@ class Treadmill {
 
   async _setup() {
     this.onConnection('busy');
-    const server = await this.device.gatt.connect();
+    this.log('Verbinden met de band (GATT)…');
+    let server;
+    try { server = await this.device.gatt.connect(); }
+    catch (e) { this.log(`GATT-verbinding mislukt: ${describeError(e)}`); throw e; }
     this.server = server;
     let svc;
     try { svc = await server.getPrimaryService(FTMS.service); }
@@ -2483,7 +2509,11 @@ async function onConnectClick() {
   catch (e) {
     tm.onConnection('off');
     if (e && e.name === 'NotFoundError') { log('Verbinden geannuleerd of geen apparaat gevonden.'); toast('Geen apparaat gekozen. Staat de band aan en is de KS Fit-app gesloten?'); }
-    else { log('Verbinden mislukt: ' + (e && e.message)); toast('Verbinden mislukt: ' + (e && e.message)); }
+    else {
+      const why = describeError(e);
+      log('Verbinden mislukt: ' + why);
+      toast(`Verbinden mislukt: ${why}. Tip: zet bij Instellingen "Alle Bluetooth-apparaten tonen" aan en probeer opnieuw. Kopieer anders het log op het tabblad Diagnose.`, 9000);
+    }
   }
 }
 function confirmDisconnect() {

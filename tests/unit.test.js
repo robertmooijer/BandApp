@@ -212,3 +212,13 @@ test('Intervals.icu: workout zonder stappen geeft nette fout', () => {
   assert.throws(() => app.icuToWorkout({ name: 'Leeg', workout_doc: { steps: [] } }), /geen stappen/);
   assert.throws(() => app.icuToWorkout({ name: 'Geen doc' }), /geen stappen/);
 });
+
+test('Bluetooth-hulpfuncties: uuid16 en describeError', () => {
+  assert.equal(app.uuid16(0x1826), '00001826-0000-1000-8000-00805f9b34fb');
+  assert.equal(app.uuid16('0000FFF0-0000-1000-8000-00805F9B34FB'), '0000fff0-0000-1000-8000-00805f9b34fb');
+  assert.equal(app.describeError(new Error('kapot')), 'Error: kapot');
+  assert.equal(app.describeError({ name: 'SecurityError', message: 'Niet toegestaan', code: 18 }), 'SecurityError: Niet toegestaan: code 18');
+  assert.equal(app.describeError('Bluetooth uit'), 'string: Bluetooth uit');
+  assert.equal(app.describeError(undefined), 'onbekende fout (leeg)');
+  assert.equal(app.describeError({ reason: 'x' }), '{"reason":"x"}');
+});
