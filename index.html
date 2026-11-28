@@ -150,6 +150,63 @@
   .modal .sheet { width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
   .modal p { margin: 0 0 6px; font-size: 16px; }
   .check.inline { margin: 4px 0; }
+
+  /* ---------- Uiterlijk ---------- */
+  :root { --accent2: #36c5f0; --grad: linear-gradient(135deg, #4cc38a 0%, #36c5f0 100%); --zc: #8b95a3;
+    --cardbg: linear-gradient(180deg, #1b2029 0%, #151920 100%); }
+  body { background: radial-gradient(900px 420px at 50% -160px, rgba(54,197,240,.16), transparent 70%), var(--bg); min-height: 100vh;
+    padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+  .brand { font-size: 22px; letter-spacing: -.01em; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .pill.on { box-shadow: 0 0 14px rgba(76,195,138,.35); }
+  nav.tabs { margin: 0 12px 10px; padding: 4px; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+  nav.tabs button { border-bottom: 0; border-radius: 10px; min-height: 40px; font-weight: 600; transition: background .2s, color .2s; }
+  nav.tabs button.active { color: var(--text); background: linear-gradient(135deg, rgba(76,195,138,.24), rgba(54,197,240,.24));
+    box-shadow: inset 0 0 0 1px rgba(76,195,138,.45); }
+  .card, .witem, .choice, .block { background: var(--cardbg); box-shadow: 0 8px 24px rgba(0,0,0,.22); }
+  .block.repeat { background: linear-gradient(180deg, #171a24 0%, #12151c 100%); }
+  .k { font-weight: 600; }
+  small.u { font-size: 14px; font-weight: 600; color: var(--muted); margin-left: 5px; -webkit-text-fill-color: var(--muted); }
+  .hero { position: relative; overflow: hidden; border-color: transparent;
+    box-shadow: inset 0 0 0 1px var(--zc), 0 12px 32px rgba(0,0,0,.35); transition: box-shadow .4s; }
+  .hero::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--zc); transition: background .4s; }
+  .hero::after { content: ''; position: absolute; right: -90px; top: -110px; width: 280px; height: 280px; border-radius: 50%;
+    background: radial-gradient(circle, var(--zc) 0%, transparent 68%); opacity: .2; pointer-events: none; transition: background .4s; }
+  .hero > * { position: relative; z-index: 1; }
+  .herohead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .zchip { flex: none; font-size: 12px; font-weight: 800; letter-spacing: .02em; padding: 4px 10px; border-radius: 999px; background: var(--zc); color: #0b0d10; }
+  .big { background: linear-gradient(180deg, #ffffff 30%, #aab6c4 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .tile { background: rgba(255,255,255,.03); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .grid2 .v { font-size: 30px; }
+  .bar { background: #222833; }
+  .bar > div { background: var(--grad); box-shadow: 0 0 10px rgba(54,197,240,.45); }
+  .bar.thin > div { background: linear-gradient(90deg, var(--blue), #9b7bf5); box-shadow: none; }
+  .btn { transition: transform .08s, box-shadow .2s, opacity .2s; }
+  .btn.go { background: var(--grad); border-color: transparent; color: #03140c; box-shadow: 0 6px 20px rgba(76,195,138,.32); }
+  .btn.pause { box-shadow: 0 6px 20px rgba(242,184,75,.3); }
+  .btn.adj { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; padding: 8px 6px; }
+  .btn.adj .sym { font-size: 28px; font-weight: 700; }
+  .btn.adj small { font-size: 11px; font-weight: 600; color: var(--muted); }
+  .stopbar { position: sticky; bottom: 0; z-index: 6; padding: 12px 0 calc(env(safe-area-inset-bottom) + 10px);
+    background: linear-gradient(rgba(14,17,22,0), var(--bg) 38%); }
+  .btn.stop { margin-top: 0; background: linear-gradient(135deg, #ff5a5f 0%, #c81e3a 100%); border-color: transparent;
+    box-shadow: 0 8px 28px rgba(229,72,77,.5); text-shadow: 0 1px 2px rgba(0,0,0,.3); }
+  .toggle { position: relative; display: flex; align-items: center; gap: 12px; min-height: 44px; margin: 6px 0 8px; font-size: 15px; font-weight: 600; }
+  .toggle input { position: absolute; left: 0; top: 50%; width: 50px; height: 30px; margin: -15px 0 0; opacity: 0; }
+  .toggle .track { flex: none; position: relative; width: 50px; height: 30px; border-radius: 999px; background: var(--line); transition: background .2s; }
+  .toggle .knob { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff;
+    box-shadow: 0 2px 6px rgba(0,0,0,.4); transition: transform .2s; }
+  .toggle input:checked + .track { background: var(--grad); }
+  .toggle input:checked + .track .knob { transform: translateX(20px); }
+  .toggle input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .toast { top: calc(env(safe-area-inset-top) + 10px); bottom: auto; pointer-events: none; border: 1px solid var(--line);
+    background: rgba(38,44,54,.94); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .toast .toastbtn { pointer-events: auto; }
+  .seg button.on { background: linear-gradient(135deg, rgba(76,195,138,.25), rgba(54,197,240,.25)); }
+  .seg.zones button.on { background: var(--zc); }
+  button, select, input, textarea { font-family: inherit; }
+  select { -webkit-appearance: none; appearance: none; padding-right: 36px; background-color: var(--card);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%238b95a3' stroke-width='2'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 14px center; }
 </style>
 </head>
 <body>
@@ -171,38 +228,38 @@
 <main>
   <!-- TRAINING -->
   <section id="tab-train" class="tab active">
-    <div class="row"><select id="selWorkout"></select></div>
-    <label class="check"><input id="tOutdoor" type="checkbox"> <span id="tOutdoorLbl">Buitencorrectie</span></label>
+    <div class="row"><select id="selWorkout" aria-label="Workout"></select></div>
     <div id="wSummary" class="muted"></div>
+    <label class="toggle"><input id="tOutdoor" type="checkbox"><span class="track"><span class="knob"></span></span><span id="tOutdoorLbl">Buitencorrectie</span></label>
 
-    <div class="card">
-      <div class="steplabel" id="stepLabel">Klaar om te starten</div>
+    <div class="card hero" id="stepCard">
+      <div class="herohead"><div class="steplabel" id="stepLabel">Klaar om te starten</div><span class="zchip hidden" id="stepZone"></span></div>
       <div class="big num" id="stepRemain">0:00</div>
       <div class="bar"><div id="stepBar"></div></div>
       <div class="grid2">
-        <div><div class="k">Doel</div><div class="v num" id="tPace">–</div><div class="s num" id="tSpeed">–</div></div>
-        <div><div class="k">Band</div><div class="v num" id="aPace">–</div><div class="s num" id="aSpeed">–</div></div>
+        <div class="tile"><div class="k">Doeltempo</div><div class="v num"><span id="tPace">–</span><small class="u">min/km</small></div><div class="s num" id="tSpeed">–</div></div>
+        <div class="tile"><div class="k">Band nu</div><div class="v num"><span id="aPace">–</span><small class="u">min/km</small></div><div class="s num" id="aSpeed">–</div></div>
       </div>
     </div>
 
     <div class="card grid3">
       <div><div class="k">Tijd</div><div class="v sm num" id="totTime">0:00</div></div>
-      <div><div class="k">Afstand</div><div class="v sm num" id="totDist">0,00</div></div>
+      <div><div class="k">Afstand</div><div class="v sm num"><span id="totDist">0,00</span><small class="u">km</small></div></div>
       <div><div class="k">Stap</div><div class="v sm num" id="stepNo">–</div></div>
     </div>
     <div class="bar thin"><div id="totBar"></div></div>
     <div class="next muted" id="nextStep"></div>
 
     <div class="controls">
-      <button id="btnMinus" class="btn" aria-label="Langzamer">−</button>
+      <button id="btnMinus" class="btn adj" aria-label="Langzamer"><span class="sym">−</span><small id="adjMinus">0,1 km/u</small></button>
       <button id="btnStart" class="btn go">Start</button>
-      <button id="btnPlus" class="btn" aria-label="Sneller">+</button>
+      <button id="btnPlus" class="btn adj" aria-label="Sneller"><span class="sym">+</span><small id="adjPlus">0,1 km/u</small></button>
     </div>
     <div class="controls one">
       <button id="btnSkip" class="btn">Volgende stap ›</button>
     </div>
-    <button id="btnStop" class="btn stop">STOP</button>
     <p class="muted">Houd het scherm aan tijdens de training. Gaat het scherm uit of valt de verbinding weg, dan blijft de band op de laatste snelheid draaien. Houd daarom het veiligheidskoord altijd vast.</p>
+    <div class="stopbar"><button id="btnStop" class="btn stop">STOP</button></div>
   </section>
 
   <!-- WORKOUTS -->
@@ -1166,7 +1223,7 @@ class Treadmill {
   constructor() {
     this.device = null; this.cp = null; this.connected = false; this.hasControl = false;
     this.range = { min: 1.0, max: 18, inc: 0.1 };
-    this.queue = Promise.resolve(); this.pending = null;
+    this.queue = Promise.resolve(); this.pending = null; this.gen = 0;
     this.onData = () => {}; this.onStatus = () => {}; this.onConnection = () => {}; this.log = () => {};
     this.rawLog = false;
     this._onDisc = this._onDisc.bind(this);
@@ -1279,7 +1336,15 @@ class Treadmill {
   }
 
   command(bytes) {
-    const p = this.queue.then(() => this._cmd(bytes));
+    const gen = this.gen;
+    const p = this.queue.then(() => {
+      // Na een noodstop geen oude start- of snelheidscommando's meer versturen.
+      if (gen !== this.gen && (bytes[0] === OP.start || bytes[0] === OP.setSpeed)) {
+        this.log(`   ${OP_NAME[bytes[0]]} overgeslagen (na stop).`);
+        return { op: bytes[0], result: null, skipped: true };
+      }
+      return this._cmd(bytes);
+    });
     this.queue = p.catch(() => {});
     return p;
   }
@@ -1329,15 +1394,17 @@ class Treadmill {
   /** Noodstop: buiten de wachtrij om, met herhaalpogingen. */
   async emergencyStop() {
     if (!this.connected || !this.cp) return false;
+    this.gen++; // start/snelheid-commando's die nog in de wachtrij staan, worden niet meer verstuurd
+    const write = bytes => Promise.race([this._write(bytes), sleep(1500).then(() => { throw new Error('schrijven duurt te lang'); })]);
     for (let i = 0; i < 6; i++) {
       try {
-        await this._write([OP.stopPause, 0x01]);
+        await write([OP.stopPause, 0x01]);
         this.log('NOODSTOP verstuurd.');
         if (!this.hasControl) {
           await sleep(150);
-          await this._write([OP.requestControl]);
+          await write([OP.requestControl]);
           await sleep(150);
-          await this._write([OP.stopPause, 0x01]);
+          await write([OP.stopPause, 0x01]);
         }
         return true;
       } catch (e) {
@@ -1563,6 +1630,33 @@ async function userStop() {
   if (!ok) toast('Stop niet verstuurd: gebruik de stopknop op de band!', 6000);
   if (wasActive) { releaseAwake(); run.pauseReason = 'Gestopt'; }
   render();
+  if (ok) verifyStopped();
+}
+
+/** Controleert na STOP of de band echt afremt; zo niet, dan opnieuw (met andere commando's). */
+let stopCheck = 0;
+async function verifyStopped() {
+  const my = ++stopCheck;
+  let last = live.speed;
+  const fallbacks = [
+    async () => { await tm.ensureControl(true); await tm.stop(); },
+    async () => { await tm.ensureControl(true); await tm.command([OP.stopPause, 0x02]); },
+    async () => { await tm.ensureControl(true); await tm.setSpeed(tm.range.min); await tm.stop(); },
+  ];
+  for (let i = 0; i < 6; i++) {
+    await sleep(2000);
+    if (my !== stopCheck || !tm.connected) return;
+    if (run.state === 'starting' || run.state === 'running') return; // gebruiker is opnieuw gestart
+    const fresh = performance.now() - live.speedAt < 4000;
+    if (!fresh || !(live.speed > 0.3)) return; // stil (of geen data)
+    if (last != null && live.speed < last - 0.4) { last = live.speed; continue; } // remt nog af
+    const fb = fallbacks.shift();
+    if (!fb) break;
+    log(`Band draait nog op ${live.speed} km/u na STOP; opnieuw stoppen.`);
+    try { await fb(); } catch (e) { log('Opnieuw stoppen mislukt: ' + describeError(e)); }
+    last = live.speed;
+  }
+  if (my === stopCheck && tm.connected && live.speed > 0.3) toast('De band reageert niet op STOP. Gebruik de stopknop of het koord op de band!', 10000);
 }
 
 async function advance(manual) {
@@ -1635,6 +1729,23 @@ function tick() {
 
 /* ---------- Rendering ---------- */
 
+/** Tempo met eenheid; de eenheid verdwijnt bij '–'. */
+function setPace(id, text) {
+  const el = $(id);
+  el.textContent = text;
+  if (el.nextElementSibling) el.nextElementSibling.classList.toggle('hidden', text === '–');
+}
+
+/** Zonelabel en -kleur op de stapkaart. */
+function showZone(step) {
+  const chip = $('stepZone'), card = $('stepCard');
+  if (!step) { chip.classList.add('hidden'); card.style.setProperty('--zc', FREE_COLOR); return; }
+  const z = step.spec.zone;
+  chip.textContent = z ? `Zone ${z}` : step.spec.pace != null ? 'Vrij tempo' : 'Vaste snelheid';
+  chip.classList.remove('hidden');
+  card.style.setProperty('--zc', z && ZONE_COLORS[z] ? ZONE_COLORS[z] : FREE_COLOR);
+}
+
 function render() {
   const step = currentStep();
   const st = run.state;
@@ -1646,13 +1757,17 @@ function render() {
     const first = (() => { try { return flattenWorkout(allWorkouts()[+$('selWorkout').value].w)[0]; } catch (e) { return null; } })();
     $('stepRemain').textContent = first ? (first.durationS ? fmtTime(first.durationS) : `${first.distanceM} m`) : '0:00';
     $('stepBar').style.width = '0%';
-    if (first) { const k = clampSpeed(resolveSpeed(first.spec, settings.zones, R) + outdoorOffset(), R); $('tPace').textContent = fmtPace(k); $('tSpeed').textContent = fmtSpeed(k); }
+    if (first) { const k = clampSpeed(resolveSpeed(first.spec, settings.zones, R) + outdoorOffset(), R); setPace('tPace', fmtPace(k)); $('tSpeed').textContent = fmtSpeed(k); }
+    else { setPace('tPace', '–'); $('tSpeed').textContent = '–'; }
+    showZone(first);
   } else if (st === 'finished') {
     $('stepLabel').textContent = run.pauseReason === 'Gestopt' ? 'Gestopt' : 'Klaar 🎉';
     $('stepRemain').textContent = fmtTime(run.elapsedMs / 1000);
     $('stepBar').style.width = '100%';
-    $('tPace').textContent = '–'; $('tSpeed').textContent = '–';
+    setPace('tPace', '–'); $('tSpeed').textContent = '–';
+    showZone(null);
   } else if (step) {
+    showZone(step);
     const p = stepProgress(step);
     let lbl = step.label;
     if (st === 'starting') lbl = 'Band start…';
@@ -1661,13 +1776,13 @@ function render() {
     $('stepRemain').textContent = p.label;
     $('stepBar').style.width = (p.frac * 100).toFixed(1) + '%';
     const k = stepTarget(step);
-    $('tPace').textContent = fmtPace(k);
+    setPace('tPace', fmtPace(k));
     $('tSpeed').textContent = fmtSpeed(k) + (run.manual ? ` (${run.manual > 0 ? '+' : ''}${run.manual.toFixed(1).replace('.', ',')})` : '');
   }
 
   // Band
   const fresh = live.speed != null && performance.now() - live.speedAt < 5000;
-  $('aPace').textContent = fresh ? fmtPace(live.speed) : '–';
+  setPace('aPace', fresh && live.speed >= 2 ? fmtPace(live.speed) : '–');
   $('aSpeed').textContent = fresh ? fmtSpeed(live.speed) + (live.hr ? ` · ${live.hr} bpm` : '') : (tm.connected ? 'wacht op data' : '–');
 
   // Totaal
@@ -1685,7 +1800,7 @@ function render() {
   const nxt = (st === 'running' || st === 'paused' || st === 'starting') ? run.steps[run.idx + 1] : null;
   if (nxt) {
     const k = clampSpeed(resolveSpeed(nxt.spec, settings.zones, R) + outdoorOffset(), R);
-    $('nextStep').textContent = `Hierna: ${nxt.label} · ${nxt.durationS ? fmtTime(nxt.durationS) : nxt.distanceM + ' m'} @ ${fmtPace(k)} /km`;
+    $('nextStep').textContent = `Hierna: ${nxt.label} · ${nxt.durationS ? fmtTime(nxt.durationS) : nxt.distanceM + ' m'} · ${fmtPace(k)} min/km (${fmtSpeed(k)})`;
   } else $('nextStep').textContent = (st === 'running' || st === 'paused') ? 'Laatste stap' : '';
 
   // Knoppen
@@ -1975,7 +2090,7 @@ function blockHtml(b, path, idx, count) {
         ? `<div class="fieldrow"><input data-f="meters" inputmode="numeric" value="${Number.isFinite(s.meters) ? s.meters : ''}" aria-label="Meters"><span class="unit">meter</span></div>`
         : durHtml(s.seconds, 'data-f="min"', 'data-f="sec"')}
       ${targetHtml(s.target, s.zone, s.pace, s.speed, { mode: 'target', zone: 'zone', pace: 'data-f="pace"', speed: 'data-f="speed"' })}
-      <div class="fieldrow"><span class="unit" style="flex:1">Delta (optioneel)</span><div class="stepper">
+      <div class="fieldrow"><span class="unit" style="flex:1">Correctie</span><div class="stepper">
         <button class="btn iconbtn" data-act="delta" data-v="-0.1" aria-label="Delta lager">−</button>
         <input data-f="delta" value="${escapeHtml(fmtDelta(s.delta))}" placeholder="0" aria-label="Delta in km/u">
         <button class="btn iconbtn" data-act="delta" data-v="0.1" aria-label="Delta hoger">+</button></div><span class="unit">km/u</span></div>
@@ -2001,8 +2116,8 @@ function stepSummary(s) {
   const what = s.measure === 'distance'
     ? (s.meters > 0 ? fmtDist(s.meters) : '? m')
     : (s.seconds > 0 ? fmtTime(s.seconds) : '?:??');
-  let tgt = s.target === 'zone' ? s.zone : s.target === 'pace' ? `${s.pace}/km` : `${fmtNum(s.speed)} km/u`;
-  if (typeof s.delta === 'number' && s.delta) tgt += ` ${s.delta > 0 ? '+' : ''}${fmtNum(s.delta)}`;
+  let tgt = s.target === 'zone' ? `Zone ${s.zone}` : s.target === 'pace' ? `${s.pace} min/km` : `${fmtNum(s.speed)} km/u`;
+  if (typeof s.delta === 'number' && s.delta) tgt += ` ${s.delta > 0 ? '+' : ''}${fmtNum(s.delta)} km/u`;
   return `${what} · ${tgt}`;
 }
 
@@ -2074,7 +2189,7 @@ function profileHtml(prof) {
   }).join('');
   return `<div class="pwrap"><div class="ylab num"><span>${hi}</span><span>${lo}</span></div>
     <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Snelheidsprofiel">${rects}</svg></div>
-    <div class="xlab num"><span>0:00</span><span>km/u over tijd</span><span>${fmtTime(total)}</span></div>`;
+    <div class="xlab num"><span>0:00</span><span>snelheid (km/u) over tijd</span><span>${fmtTime(total)}</span></div>`;
 }
 
 function jumpToBlock(path) {
@@ -2441,13 +2556,18 @@ function loadSettingsUI() {
   $('sMax').value = String(settings.maxSpeed).replace('.', ',');
   $('sPause').value = String(settings.pauseSpeed).replace('.', ',');
   $('sOutdoor').value = String(settings.outdoorDelta).replace('.', ',');
-  updateOutdoorUI();
+  updateOutdoorUI(); updateAdjustUI();
   $('sStopEnd').checked = !!settings.stopAtEnd;
   $('sBeep').checked = !!settings.beep;
   $('sAcceptAll').checked = !!settings.acceptAll;
   $('sExtra').value = settings.extraServices || '';
   $('sIcuKey').value = icu.key || '';
   $('sIcuAthlete').value = icu.athlete || '';
+}
+
+function updateAdjustUI() {
+  const a = fmtNum(settings.adjust || 0.1) + ' km/u';
+  $('adjMinus').textContent = a; $('adjPlus').textContent = a;
 }
 
 function updateOutdoorUI() {
@@ -2474,7 +2594,7 @@ function saveSettingsUI() {
   const m = num($('sMax').value); if (m >= 3 && m <= 30) settings.maxSpeed = m;
   const ps = num($('sPause').value); if (ps === 0 || (ps >= 0.5 && ps <= 8)) settings.pauseSpeed = ps;
   const od = num($('sOutdoor').value); if (od >= -3 && od <= 3) settings.outdoorDelta = Math.round(od * 10) / 10;
-  updateOutdoorUI();
+  updateOutdoorUI(); updateAdjustUI();
   settings.stopAtEnd = $('sStopEnd').checked;
   settings.beep = $('sBeep').checked;
   settings.acceptAll = $('sAcceptAll').checked;

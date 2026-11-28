@@ -6,10 +6,12 @@ const assert = require('node:assert/strict');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
-const { chromium } = require('playwright');
+const playwright = require('playwright');
+// E2E_BROWSER=webkit draait dezelfde tests in WebKit (de engine van Bluefy/iOS).
+const ENGINE = process.env.E2E_BROWSER || 'chromium';
 
-const APP_URL = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
-const SHOTS = path.join(__dirname, 'screenshots');
+const APP_URL = pathToFileURL(process.env.APP_FILE || path.join(__dirname, '..', 'index.html')).href;
+const SHOTS = path.join(__dirname, 'screenshots', process.env.E2E_BROWSER === 'webkit' ? 'webkit' : '');
 fs.mkdirSync(SHOTS, { recursive: true });
 
 // Mock-loopband uit WORKOUT_BUILDER.md. De eerste regel haalt de ingebouwde (alleen-lezen) navigator.bluetooth weg,
@@ -27,7 +29,7 @@ Object.defineProperty(navigator, 'bluetooth', { value: undefined, writable: true
   cp.writeValueWithResponse = async buf => { const b = Array.from(buf); log.push(b);
     setTimeout(() => {
       if (b[0] === 0x07) setTimeout(() => { if (!target) target = 1; }, 300);
-      if (b[0] === 0x08) target = 0;
+      if (b[0] === 0x08 && !(window.__ignoreStop > 0 && window.__ignoreStop--)) target = 0; // __ignoreStop: test voor een band die stop negeert
       if (b[0] === 0x02) target = (b[1] | b[2] << 8) / 100;
       cp.emit([0x80, b[0], 0x01]);
     }, 50); };
@@ -44,7 +46,7 @@ Object.defineProperty(navigator, 'bluetooth', { value: undefined, writable: true
 })();`;
 
 let browser;
-test.before(async () => { browser = await chromium.launch(); });
+test.before(async () => { browser = await playwright[ENGINE].launch(); });
 test.after(async () => { if (browser) await browser.close(); });
 
 /** Nieuwe pagina met schone opslag; verzamelt pageerrors en console errors. */
@@ -336,10 +338,109 @@ test('buitencorrectie: schakelaar telt +0,5 km/u op, ook direct tijdens de train
   await page.click('#btnStart');
   await page.waitForFunction(() => window.__cmds.length >= 3);
   assert.deepEqual((await page.evaluate(() => window.__cmds))[2], spd(8.5));
-  await page.click('#tOutdoor'); // uit tijdens de training
+  await page.click('label.toggle'); // uit tijdens de training
   await page.waitForFunction(() => window.__cmds.length >= 4);
   assert.deepEqual((await page.evaluate(() => window.__cmds))[3], spd(8));
   assert.equal((await page.evaluate(() => JSON.parse(localStorage.getItem('lb.settings')))).outdoor, false);
+  await page.click('#btnStop');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+/* ---------- STOP ---------- */
+
+const lastIdx = (cmds, f) => cmds.reduce((r, c, i) => (f(c) ? i : r), -1);
+const isStop = c => c[0] === 0x08 && c[1] === 0x01;
+const beltSpeed = page => page.evaluate(() => live.speed);
+
+async function startRunning(page) {
+  await connectAndSelect(page);
+  await page.click('#btnStart');
+  await page.waitForFunction(() => run.state === 'running' && window.__cmds.some(c => c[0] === 0x02));
+  await page.waitForFunction(() => live.speed > 5);
+}
+
+test('STOP: werkt ook als er een melding in beeld staat', { timeout: 60000 }, async () => {
+  const { page, context, errors } = await openApp({ 'lb.workouts': [SHORT], 'lb.settings': { beep: false, pauseSpeed: 3 } });
+  await startRunning(page);
+  await page.click('#btnStart'); // Pauze → melding
+  await page.waitForSelector('#toast:not(.hidden)');
+  // Het punt midden op STOP moet STOP zelf zijn (de melding mag geen tikken opvangen)
+  const hit = await page.evaluate(() => {
+    const r = document.getElementById('btnStop').getBoundingClientRect();
+    const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return el && el.id;
+  });
+  assert.equal(hit, 'btnStop');
+  await page.click('#btnStop', { timeout: 2000 });
+  await page.waitForFunction(() => window.__cmds.some(c => c[0] === 0x08 && c[1] === 0x01));
+  await page.waitForFunction(() => live.speed === 0, null, { timeout: 15000 });
+  assert.equal(await page.textContent('#stepLabel'), 'Gestopt');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('STOP: direct na Start stuurt geen start/snelheid meer na de stop', { timeout: 60000 }, async () => {
+  const { page, context, errors } = await openApp({ 'lb.workouts': [SHORT], 'lb.settings': { beep: false } });
+  await connectAndSelect(page);
+  await page.click('#btnStart');
+  await page.click('#btnStop');
+  await page.waitForTimeout(4000);
+  const cmds = await page.evaluate(() => window.__cmds);
+  const stop = lastIdx(cmds, isStop);
+  assert.ok(stop >= 0, 'stop verstuurd');
+  assert.equal(lastIdx(cmds, c => c[0] === 0x07 || c[0] === 0x02) < stop, true, 'geen start/snelheid na stop: ' + JSON.stringify(cmds));
+  assert.equal(await beltSpeed(page), 0);
+  assert.notEqual(await page.evaluate(() => run.state), 'running');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('STOP: band die de eerste stop negeert, krijgt automatisch opnieuw stop', { timeout: 60000 }, async () => {
+  const { page, context, errors } = await openApp({ 'lb.workouts': [SHORT], 'lb.settings': { beep: false } });
+  await startRunning(page);
+  await page.evaluate(() => { window.__ignoreStop = 1; });
+  await page.click('#btnStop');
+  await page.waitForFunction(() => live.speed === 0, null, { timeout: 20000 });
+  const cmds = await page.evaluate(() => window.__cmds);
+  assert.ok(cmds.filter(isStop).length >= 2, 'stop is herhaald: ' + JSON.stringify(cmds));
+  assert.match(await page.textContent('#log'), /Band draait nog op .* na STOP; opnieuw stoppen/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('STOP: vanuit pauze op wandelsnelheid zet de band stil', { timeout: 60000 }, async () => {
+  const { page, context, errors } = await openApp({ 'lb.workouts': [SHORT], 'lb.settings': { beep: false, pauseSpeed: 3 } });
+  await startRunning(page);
+  await page.click('#btnStart'); // Pauze
+  await page.waitForFunction(() => live.speed > 0 && live.speed <= 3.01, null, { timeout: 15000 });
+  await page.click('#btnStop');
+  await page.waitForFunction(() => live.speed === 0, null, { timeout: 15000 });
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('Training: STOP altijd in beeld, labels met eenheden, zonelabel', { timeout: 60000 }, async () => {
+  const { page, context, errors } = await openApp({ 'lb.workouts': [SHORT], 'lb.settings': { beep: false, adjust: 0.2 } });
+  const inView = () => page.evaluate(() => { const r = document.getElementById('btnStop').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
+  assert.equal(await inView(), true, 'STOP zichtbaar bovenaan de pagina');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  assert.equal(await inView(), true);
+  assert.equal(await page.textContent('#adjMinus'), '0,2 km/u');
+  // Standaardworkout met zone: zonelabel en eenheden
+  await page.selectOption('#selWorkout', '2'); // AeT 2×15′
+  assert.equal(await page.textContent('#stepZone'), 'Zone Rustig');
+  assert.equal(await page.isVisible('#tPace + small.u'), true);
+  assert.equal(await page.textContent('#tPace + small.u'), 'min/km');
+  assert.match(await page.textContent('#tSpeed'), /^\d+,\d km\/u$/);
+  assert.equal(await page.isVisible('#aPace + small.u'), false, 'geen eenheid bij "–"');
+  await connectAndSelect(page);
+  await page.click('#btnStart');
+  await page.waitForFunction(() => run.state === 'running');
+  assert.match(await page.textContent('#nextStep'), /^Hierna: B 1\/2 · 10 m · \d+:\d\d min\/km \(10,0 km\/u\)$/);
+  assert.equal(await page.textContent('#stepZone'), 'Vaste snelheid');
+  assert.equal(await page.textContent('#totDist + small.u'), 'km');
+  await page.screenshot({ path: path.join(SHOTS, '6-training.png') });
   await page.click('#btnStop');
   assert.deepEqual(errors, []);
   await context.close();
