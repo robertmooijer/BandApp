@@ -80,6 +80,21 @@ Een sjabloon maakt een workout uit een paar parameters en opent die daarna in de
 
 Eigen workouts worden in de browser bewaard (`localStorage`, key `lb.workouts`).
 
+### Uit Intervals.icu
+
+Geplande workouts uit je Intervals.icu-kalender kun je direct overnemen.
+
+1. Maak op intervals.icu een API-sleutel aan: **Settings → Developer Settings**.
+2. Vul die in de app in bij **Instellingen → Intervals.icu API-sleutel**. Het athlete-ID mag leeg blijven; dan wordt het account van de sleutel gebruikt. De sleutel wordt alleen op dit apparaat bewaard en alleen naar intervals.icu gestuurd.
+3. Tik op **Workouts → Uit Intervals.icu**. Je ziet de geplande workouts van een week terug tot twee weken vooruit; kies **Open in builder**, controleer de stappen en druk op **Opslaan**.
+
+Zo wordt een workout omgezet:
+- Tempo-doelen (ook zones en percentages van je drempeltempo) rekent Intervals.icu zelf om naar een absolute snelheid. De app zet die om naar een tempo in min/km.
+- Herhalingen blijven herhalingen. Stappen op afstand blijven op afstand.
+- Een oplopend tempo (ramp) wordt opgedeeld in treden van ongeveer een minuut.
+- Stappen met alleen een hartslag- of vermogensdoel krijgen zone Rustig, en een stap "tot lap-knop" wordt 5:00. De app meldt het als dat gebeurt, zodat je het kunt aanpassen.
+- Een workout zonder stappen (alleen een beschrijving) kan niet worden overgenomen.
+
 ## Pauze
 
 Bij **Pauze** blijft de band standaard op wandelsnelheid draaien (3,0 km/u) in plaats van helemaal te stoppen. Bij **Hervat** gaat hij terug naar de doelsnelheid. Je stelt dit in bij Instellingen → "Snelheid bij pauze". Met 0 stopt de band bij pauze, zoals voorheen. De rode **STOP**-knop zet de band altijd stil.

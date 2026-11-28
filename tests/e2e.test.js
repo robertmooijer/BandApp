@@ -279,3 +279,50 @@ test('pauze: band loopt door op wandelsnelheid in plaats van te stoppen', { time
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test('Intervals.icu: geplande workouts ophalen, in de builder openen en opslaan', async () => {
+  const sample = require('./icu-sample');
+  const { workout: expected } = require('./load-app').loadApp().icuToWorkout(sample);
+  const { page, context, errors } = await openApp({ 'lb.icu': { key: 'testsleutel', athlete: '' } });
+  const seen = [];
+  await page.route('https://intervals.icu/**', route => {
+    const req = route.request();
+    seen.push({ url: req.url(), auth: req.headers().authorization });
+    route.fulfill({ status: 200, contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, accept' },
+      body: JSON.stringify([sample, { id: 102, name: 'Zonder stappen', type: 'Run', start_date_local: '2026-11-30T00:00:00' }]) });
+  });
+  await page.click('nav.tabs button[data-tab=lib]');
+  await page.click('#btnIcu');
+  await page.waitForSelector('#icuList [data-icu="0"]');
+  assert.equal(seen.length, 1);
+  assert.match(seen[0].url, /\/api\/v1\/athlete\/0\/events\?category=WORKOUT&resolve=true&oldest=\d{4}-\d\d-\d\d&newest=\d{4}-\d\d-\d\d$/);
+  assert.equal(seen[0].auth, 'Basic ' + Buffer.from('API_KEY:testsleutel').toString('base64'));
+  assert.equal(await page.isDisabled('#icuList [data-icu="1"]'), true, 'workout zonder stappen is niet te openen');
+  await page.screenshot({ path: path.join(SHOTS, '5-intervals.png'), fullPage: true });
+  await page.click('#icuList [data-icu="0"]');
+  assert.equal(await page.inputValue('#edName'), 'Drempel 3×8′');
+  assert.match(await page.textContent('#edNotice'), /Geïmporteerd uit Intervals\.icu.*zone Rustig/);
+  await page.click('#edSave');
+  assert.deepEqual((await stored(page))[0], JSON.parse(JSON.stringify(expected)));
+  assert.ok((await trainOptions(page)).includes('Drempel 3×8′'));
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('Intervals.icu: zonder sleutel verwijzing naar Instellingen; foute sleutel geeft melding', async () => {
+  const { page, context, errors } = await openApp();
+  await page.route('https://intervals.icu/**', route => route.fulfill({ status: 401, headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
+  await page.click('nav.tabs button[data-tab=lib]');
+  await page.click('#btnIcu');
+  assert.equal(await page.isVisible('#icuNoKey'), true);
+  await page.click('#icuToSettings');
+  await page.fill('#sIcuKey', 'fout');
+  await page.dispatchEvent('#sIcuKey', 'change');
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('lb.icu'))), { key: 'fout', athlete: '' });
+  await page.click('nav.tabs button[data-tab=lib]');
+  await page.waitForFunction(() => /weigert toegang/.test(document.getElementById('icuMsg').textContent));
+  // 401 geeft in Chromium een "Failed to load resource"-console-error; die is hier verwacht.
+  assert.deepEqual(errors.filter(e => !/401/.test(e)), []);
+  await context.close();
+});

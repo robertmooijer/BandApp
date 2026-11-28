@@ -2,3 +2,4 @@ node_modules/
 .npm-cache/
 .e2e.log
 .pwtrace.log
+.research/

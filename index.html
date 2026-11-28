@@ -217,6 +217,28 @@
         <label class="btn small" for="fileImport">Importeer .json</label>
         <input id="fileImport" type="file" accept=".json,application/json" class="hidden">
         <button id="btnExport" class="btn small">Kopieer alles</button>
+        <button id="btnIcu" class="btn small">Uit Intervals.icu</button>
+      </div>
+    </div>
+
+    <!-- Intervals.icu -->
+    <div id="lib-icu" class="hidden">
+      <div class="row"><button id="icuBack" class="btn small">‹ Terug</button><div class="ttl">Intervals.icu</div></div>
+      <div id="icuNoKey" class="card hidden">
+        <p style="margin-top:0">Vul eerst je API-sleutel in bij <b>Instellingen</b>. Die vind je op intervals.icu onder Settings → Developer Settings.</p>
+        <button id="icuToSettings" class="btn small">Naar Instellingen</button>
+      </div>
+      <div id="icuMain">
+        <div class="row wrap">
+          <select id="icuRange" aria-label="Periode" style="flex:1">
+            <option value="7,14">1 week terug, 2 vooruit</option>
+            <option value="0,7">Komende week</option>
+            <option value="30,30">1 maand terug, 1 vooruit</option>
+          </select>
+          <button id="icuFetch" class="btn small go">Ophalen</button>
+        </div>
+        <div id="icuMsg" class="muted"></div>
+        <ul id="icuList" class="wlist"></ul>
       </div>
     </div>
 
@@ -316,6 +338,11 @@ Een .json met één workout of een lijst workouts kan worden geïmporteerd.</pre
       <label class="check"><input id="sAcceptAll" type="checkbox"> Alle Bluetooth-apparaten tonen bij verbinden</label>
       <label class="f">Extra service-UUID's voor diagnose (komma-gescheiden)</label>
       <input id="sExtra" placeholder="bv. 0000fff0-0000-1000-8000-00805f9b34fb" autocapitalize="off" autocorrect="off">
+      <label class="f">Intervals.icu API-sleutel</label>
+      <input id="sIcuKey" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Settings → Developer Settings op intervals.icu">
+      <label class="f">Intervals.icu athlete-ID (leeg = eigen account)</label>
+      <input id="sIcuAthlete" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="bv. i12345">
+      <p class="muted">De sleutel wordt alleen op dit apparaat bewaard en alleen naar intervals.icu gestuurd.</p>
       <p class="muted">Wijzigingen worden direct opgeslagen. Extra UUID's werken pas na opnieuw verbinden.</p>
     </div>
   </section>
@@ -1018,6 +1045,89 @@ function templateDefaults(t) {
   return p;
 }
 
+/* ---------- Intervals.icu ---------- */
+
+/** m/s → "m:ss" per km. */
+const msToPace = ms => fmtTime(Math.round(1000 / ms));
+
+/** Snelheid (m/s) uit een opgeloste target ({value} of {start,end}); null als onbekend. */
+function icuTargetMs(t) {
+  if (!t || typeof t !== 'object') return null;
+  const v = Number(t.value), a = Number(t.start), b = Number(t.end);
+  if (a > 0 && b > 0) return { start: a, end: b };
+  if (v > 0) return { start: v, end: v };
+  return null;
+}
+
+/**
+ * Zet een Intervals.icu-event of -workout (opgehaald met resolve=true) om naar ons workout-schema.
+ * Tempo komt uit `_pace` (m/s). Stappen zonder tempo-doel krijgen zone Rustig (met waarschuwing).
+ * Geeft { workout, warnings }.
+ */
+function icuToWorkout(ev) {
+  const warnings = [];
+  const doc = ev && ev.workout_doc;
+  const name = (ev && ev.name ? String(ev.name) : 'Intervals.icu-workout').trim() || 'Intervals.icu-workout';
+  if (!doc || !Array.isArray(doc.steps) || !doc.steps.length) {
+    throw new Error('Deze workout heeft geen stappen. Open hem in Intervals.icu (bewerken en opslaan), dan worden de stappen aangemaakt.');
+  }
+  let noTarget = 0, lap = 0, ramps = 0, count = 0;
+  const label = st => {
+    const t = st.text ? String(st.text).trim() : '';
+    if (t) return t.length > 40 ? t.slice(0, 39) + '…' : t;
+    if (st.warmup || st.intensity === 'warmup') return 'Inlopen';
+    if (st.cooldown || st.intensity === 'cooldown') return 'Uitlopen';
+    if (st.intensity === 'rest' || st.intensity === 'recovery') return 'Herstel';
+    return '';
+  };
+  const conv = (steps, depth) => {
+    const out = [];
+    for (const st of steps) {
+      if (!st || typeof st !== 'object') continue;
+      if (Array.isArray(st.steps) && st.steps.length) {
+        const inner = conv(st.steps, depth + 1);
+        const n = Math.max(1, Math.min(100, Math.round(Number(st.reps) || 1)));
+        if (inner.length) out.push(n === 1 && depth > 0 ? { repeat: 1, steps: inner } : { repeat: n, steps: inner });
+        continue;
+      }
+      count++;
+      const lbl = label(st);
+      const dist = Number(st.distance) > 0 ? Math.round(Number(st.distance)) : null;
+      let dur = Number(st.duration) > 0 ? Math.round(Number(st.duration)) : null;
+      if (!dist && !dur) { dur = 300; lap++; }
+      const ms = icuTargetMs(st._pace);
+      const base = lbl ? { label: lbl } : {};
+      if (!ms) {
+        noTarget++;
+        out.push(Object.assign(base, dist ? { distance: dist } : { duration: fmtTime(dur) }, { zone: 'Rustig' }));
+        continue;
+      }
+      if (st.ramp && !dist && dur >= 60 && Math.abs(ms.end - ms.start) > 0.01) {
+        // Hellend tempo: opdelen in treden (band kan niet traploos versnellen).
+        ramps++;
+        const parts = Math.min(10, Math.max(2, Math.round(dur / 60)));
+        const pb = Math.floor(dur / parts), extra = dur - pb * parts;
+        for (let i = 0; i < parts; i++) {
+          const v = ms.start + (ms.end - ms.start) * (i + 0.5) / parts;
+          out.push({ label: `${lbl || 'Ramp'} ${i + 1}/${parts}`, duration: fmtTime(pb + (i < extra ? 1 : 0)), pace: msToPace(v) });
+        }
+        continue;
+      }
+      const v = (ms.start + ms.end) / 2;
+      out.push(Object.assign(base, dist ? { distance: dist } : { duration: fmtTime(dur) }, { pace: msToPace(v) }));
+    }
+    return out;
+  };
+  const steps = conv(doc.steps, 0);
+  if (!steps.length) throw new Error('Geen bruikbare stappen gevonden in deze workout.');
+  if (noTarget) warnings.push(`${noTarget} van de ${count} stappen ${noTarget === 1 ? 'heeft' : 'hebben'} geen tempo-doel (bv. alleen hartslag of vermogen) en ${noTarget === 1 ? 'staat' : 'staan'} nu op zone Rustig.`);
+  if (lap) warnings.push(`${lap} ${lap === 1 ? 'stap' : 'stappen'} "tot lap-knop" ${lap === 1 ? 'is' : 'zijn'} omgezet naar 5:00.`);
+  if (ramps) warnings.push(`${ramps} oplopend tempo ${ramps === 1 ? 'is' : 'zijn'} opgedeeld in treden.`);
+  return { workout: { name, steps }, warnings };
+}
+
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
 /* ======================= Opslag ======================= */
 
 const store = {
@@ -1622,11 +1732,11 @@ function toastAction(msg, label, fn, ms = 6000) {
 
 /* ---------- Workoutlijst ---------- */
 
-let libView = 'list'; // list | new | tpl | edit
+let libView = 'list'; // list | new | tpl | edit | icu
 
 function showLib(view) {
   libView = view;
-  for (const v of ['list', 'new', 'tpl', 'edit']) $('lib-' + v).classList.toggle('hidden', v !== view);
+  for (const v of ['list', 'new', 'tpl', 'edit', 'icu']) $('lib-' + v).classList.toggle('hidden', v !== view);
   if (view === 'list') renderWorkoutList();
   window.scrollTo(0, 0);
 }
@@ -1700,8 +1810,8 @@ const pid = path => path.replace('.', '-');
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Opent de editor. origIndex = index in customWorkouts (null = nieuw), isNew = nog nooit opgeslagen. */
-function openEditor(w, origIndex, isNew) {
-  ed.origIndex = origIndex; ed.notice = null;
+function openEditor(w, origIndex, isNew, notice) {
+  ed.origIndex = origIndex; ed.notice = notice ? { kind: 'info', text: notice } : null;
   try {
     ed.state = workoutToState(w);
     ed.mode = 'blocks';
@@ -2194,6 +2304,72 @@ function onTplInput(e) {
   refreshTpl();
 }
 
+/* ---------- Intervals.icu ---------- */
+
+let icu = Object.assign({ key: '', athlete: '' }, store.get('lb.icu', {}));
+let icuEvents = [];
+
+function openIcu() {
+  showLib('icu');
+  const hasKey = !!icu.key;
+  $('icuNoKey').classList.toggle('hidden', hasKey);
+  $('icuMain').classList.toggle('hidden', !hasKey);
+  if (hasKey && !icuEvents.length) fetchIcu();
+}
+
+async function fetchIcu() {
+  const [back, ahead] = $('icuRange').value.split(',').map(Number);
+  const now = new Date();
+  const oldest = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() - back));
+  const newest = ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + ahead));
+  const athlete = encodeURIComponent((icu.athlete || '').trim() || '0');
+  const url = `https://intervals.icu/api/v1/athlete/${athlete}/events?category=WORKOUT&resolve=true&oldest=${oldest}&newest=${newest}`;
+  $('icuMsg').textContent = 'Ophalen…';
+  $('icuList').innerHTML = '';
+  $('icuFetch').disabled = true;
+  try {
+    const res = await fetch(url, { headers: { Authorization: 'Basic ' + btoa('API_KEY:' + icu.key.trim()), Accept: 'application/json' } });
+    if (res.status === 401 || res.status === 403) throw new Error('Intervals.icu weigert toegang. Controleer je API-sleutel (en athlete-ID) bij Instellingen.');
+    if (res.status === 404) throw new Error('Athlete niet gevonden. Laat het athlete-ID leeg of controleer het bij Instellingen.');
+    if (res.status === 429) throw new Error('Te veel verzoeken naar Intervals.icu; probeer het over een paar minuten opnieuw.');
+    if (!res.ok) throw new Error(`Intervals.icu gaf foutcode ${res.status}.`);
+    const data = await res.json();
+    icuEvents = (Array.isArray(data) ? data : []).sort((a, b) => String(a.start_date_local).localeCompare(String(b.start_date_local)));
+    renderIcuList();
+  } catch (e) {
+    icuEvents = [];
+    $('icuMsg').textContent = e instanceof TypeError ? 'Geen verbinding met Intervals.icu. Controleer je internet.' : e.message;
+    log('Intervals.icu: ' + e.message);
+  } finally { $('icuFetch').disabled = false; }
+}
+
+function renderIcuList() {
+  $('icuMsg').textContent = icuEvents.length ? 'Tik op een workout om hem in de builder te openen.' : 'Geen geplande workouts in deze periode.';
+  const days = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
+  $('icuList').innerHTML = icuEvents.map((ev, i) => {
+    const d = new Date(String(ev.start_date_local).slice(0, 10) + 'T12:00:00');
+    const date = isNaN(d) ? '' : `${days[d.getDay()]} ${d.getDate()}-${d.getMonth() + 1}`;
+    const meta = [date, ev.type, ev.moving_time ? fmtTime(ev.moving_time) : '', ev.distance ? fmtKm(ev.distance) + ' km' : '']
+      .filter(Boolean).join(' · ');
+    const steps = ev.workout_doc && Array.isArray(ev.workout_doc.steps) && ev.workout_doc.steps.length;
+    return `<li class="witem">
+      <div class="wname">${escapeHtml(ev.name || 'Workout')}</div>
+      <div class="wmeta num">${escapeHtml(meta)}${steps ? '' : ' · geen stappen'}</div>
+      <div class="actions"><button class="btn small${steps ? ' go' : ''}" data-icu="${i}" ${steps ? '' : 'disabled'}>Open in builder</button></div>
+    </li>`;
+  }).join('');
+}
+
+function openIcuEvent(i) {
+  const ev = icuEvents[i];
+  if (!ev) return;
+  try {
+    const { workout, warnings } = icuToWorkout(ev);
+    workout.name = uniqueName(workout.name);
+    openEditor(workout, null, true, ['Geïmporteerd uit Intervals.icu. Controleer de stappen en druk op Opslaan.', ...warnings].join(' '));
+  } catch (e) { toast(e.message, 6000); }
+}
+
 function importFile(file) {
   const reader = new FileReader();
   reader.onload = () => {
@@ -2236,6 +2412,8 @@ function loadSettingsUI() {
   $('sBeep').checked = !!settings.beep;
   $('sAcceptAll').checked = !!settings.acceptAll;
   $('sExtra').value = settings.extraServices || '';
+  $('sIcuKey').value = icu.key || '';
+  $('sIcuAthlete').value = icu.athlete || '';
 }
 
 function saveSettingsUI() {
@@ -2252,6 +2430,11 @@ function saveSettingsUI() {
   settings.beep = $('sBeep').checked;
   settings.acceptAll = $('sAcceptAll').checked;
   settings.extraServices = $('sExtra').value.trim();
+  const icuKey = $('sIcuKey').value.trim(), icuAthlete = $('sIcuAthlete').value.trim();
+  if (icuKey !== icu.key || icuAthlete !== icu.athlete) {
+    icu = { key: icuKey, athlete: icuAthlete }; icuEvents = [];
+    store.set('lb.icu', icu);
+  }
   store.set('lb.settings', settings);
   updateSummary();
 }
@@ -2320,6 +2503,7 @@ function init() {
       if (libView === 'list') renderWorkoutList();
       else if (libView === 'edit') refreshEditor();
       else if (libView === 'tpl') refreshTpl();
+      else if (libView === 'icu') openIcu();
     }
   }));
 
@@ -2365,6 +2549,13 @@ function init() {
   $('editor').addEventListener('input', refreshEditor);
   $('edSave').addEventListener('click', saveEditor);
   $('edCancel').addEventListener('click', cancelEditor);
+  // Intervals.icu
+  $('btnIcu').addEventListener('click', openIcu);
+  $('icuBack').addEventListener('click', () => showLib('list'));
+  $('icuFetch').addEventListener('click', fetchIcu);
+  $('icuRange').addEventListener('change', fetchIcu);
+  $('icuToSettings').addEventListener('click', () => document.querySelector('nav.tabs button[data-tab=settings]').click());
+  $('icuList').addEventListener('click', e => { const b = e.target.closest('[data-icu]'); if (b && !b.disabled) openIcuEvent(+b.dataset.icu); });
   window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
   $('fileImport').addEventListener('change', e => { if (e.target.files[0]) importFile(e.target.files[0]); e.target.value = ''; });
   $('btnExport').addEventListener('click', () => copyText(JSON.stringify(customWorkouts, null, 2), 'Eigen workouts'));

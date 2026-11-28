@@ -182,3 +182,33 @@ test('normalizePace', () => {
   assert.equal(app.normalizePace('430'), '4:30');
   assert.equal(app.normalizePace(' 5:05 '), '5:05');
 });
+
+test('Intervals.icu: event met resolve=true → workout', () => {
+  const sample = require('./icu-sample');
+  const { workout, warnings } = app.icuToWorkout(sample);
+  const w = j(workout);
+  assert.equal(w.name, 'Drempel 3×8′');
+  // Oplopend inlopen: 10 treden van 1 min, tempo lineair van 2,8 naar 3,2 m/s (midden van elke trede)
+  const ramp = w.steps.slice(0, 10);
+  assert.deepEqual(ramp.map(s => s.duration), Array(10).fill('1:00'));
+  assert.equal(ramp[0].label, 'Inlopen 1/10');
+  assert.equal(ramp[0].pace, '5:55'); // 1000 / 2.82 m/s = 354,6 s
+  assert.equal(ramp[9].pace, '5:14'); // 1000 / 3.18 m/s = 314,5 s
+  assert.deepEqual(w.steps[10], { repeat: 3, steps: [
+    { label: 'Drempel', duration: '8:00', pace: '4:10' },
+    { label: 'Herstel', duration: '2:00', pace: '6:40' },
+  ] });
+  assert.deepEqual(w.steps[11], { distance: 1000, pace: '5:00' });
+  assert.deepEqual(w.steps[12], { label: 'Uitlopen', duration: '5:00', zone: 'Rustig' }); // alleen HR-doel
+  assert.deepEqual(w.steps[13], { duration: '5:00', pace: '6:40' }); // tot lap-knop
+  assert.equal(warnings.length, 3);
+  assert.match(warnings[0], /1 van de 6 stappen heeft geen tempo-doel/);
+  app.flattenWorkout(w);
+  // Opent in de builder (één niveau nesting)
+  app.workoutToState(w);
+});
+
+test('Intervals.icu: workout zonder stappen geeft nette fout', () => {
+  assert.throws(() => app.icuToWorkout({ name: 'Leeg', workout_doc: { steps: [] } }), /geen stappen/);
+  assert.throws(() => app.icuToWorkout({ name: 'Geen doc' }), /geen stappen/);
+});
