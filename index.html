@@ -172,6 +172,7 @@
   <!-- TRAINING -->
   <section id="tab-train" class="tab active">
     <div class="row"><select id="selWorkout"></select></div>
+    <label class="check"><input id="tOutdoor" type="checkbox"> <span id="tOutdoorLbl">Buitencorrectie</span></label>
     <div id="wSummary" class="muted"></div>
 
     <div class="card">
@@ -331,6 +332,8 @@ Een .json met één workout of een lijst workouts kan worden geïmporteerd.</pre
       <input id="sAdjust" inputmode="decimal">
       <label class="f">Maximale snelheid (km/u)</label>
       <input id="sMax" inputmode="decimal">
+      <label class="f">Buitencorrectie (km/u erbij als de schakelaar op Training aan staat)</label>
+      <input id="sOutdoor" inputmode="decimal">
       <label class="f">Snelheid bij pauze (km/u, 0 = band stopt)</label>
       <input id="sPause" inputmode="decimal">
       <label class="check"><input id="sStopEnd" type="checkbox"> Band stoppen aan het einde van de workout</label>
@@ -408,7 +411,7 @@ const ZONE_NAMES = ['Rustig', 'AeT', 'CS', 'VO2max'];
 
 const DEFAULT_SETTINGS = {
   zones: { Rustig: '5:30', AeT: '4:31', CS: '4:00', VO2max: '3:32' },
-  adjust: 0.1, maxSpeed: 18, pauseSpeed: 3, stopAtEnd: true, beep: true, acceptAll: false, extraServices: '',
+  adjust: 0.1, maxSpeed: 18, pauseSpeed: 3, outdoor: false, outdoorDelta: 0.5, stopAtEnd: true, beep: true, acceptAll: false, extraServices: '',
 };
 
 const PRESETS = [
@@ -1480,7 +1483,10 @@ async function tryReconnect() {
 
 function currentStep() { return run.steps[run.idx] || null; }
 
-function stepTarget(step) { return clampSpeed(resolveSpeed(step.spec, settings.zones, range()) + run.manual, range()); }
+/** Extra snelheid om buiten te evenaren (schakelaar op Training). */
+function outdoorOffset() { return settings.outdoor ? (Number(settings.outdoorDelta) || 0) : 0; }
+function stepBase(step) { return resolveSpeed(step.spec, settings.zones, range()) + outdoorOffset(); }
+function stepTarget(step) { return clampSpeed(stepBase(step) + run.manual, range()); }
 
 async function applySpeed() {
   const step = currentStep();
@@ -1582,7 +1588,7 @@ async function adjust(sign) {
   if (run.state !== 'running') return;
   const step = currentStep();
   if (!step) return;
-  const base = resolveSpeed(step.spec, settings.zones, range());
+  const base = stepBase(step);
   const next = clampSpeed(base + run.manual + sign * (settings.adjust || 0.1), range());
   run.manual = Math.round((next - base) * 100) / 100;
   await applySpeed();
@@ -1640,7 +1646,7 @@ function render() {
     const first = (() => { try { return flattenWorkout(allWorkouts()[+$('selWorkout').value].w)[0]; } catch (e) { return null; } })();
     $('stepRemain').textContent = first ? (first.durationS ? fmtTime(first.durationS) : `${first.distanceM} m`) : '0:00';
     $('stepBar').style.width = '0%';
-    if (first) { const k = clampSpeed(resolveSpeed(first.spec, settings.zones, R), R); $('tPace').textContent = fmtPace(k); $('tSpeed').textContent = fmtSpeed(k); }
+    if (first) { const k = clampSpeed(resolveSpeed(first.spec, settings.zones, R) + outdoorOffset(), R); $('tPace').textContent = fmtPace(k); $('tSpeed').textContent = fmtSpeed(k); }
   } else if (st === 'finished') {
     $('stepLabel').textContent = run.pauseReason === 'Gestopt' ? 'Gestopt' : 'Klaar 🎉';
     $('stepRemain').textContent = fmtTime(run.elapsedMs / 1000);
@@ -1678,7 +1684,7 @@ function render() {
   // Volgende
   const nxt = (st === 'running' || st === 'paused' || st === 'starting') ? run.steps[run.idx + 1] : null;
   if (nxt) {
-    const k = clampSpeed(resolveSpeed(nxt.spec, settings.zones, R), R);
+    const k = clampSpeed(resolveSpeed(nxt.spec, settings.zones, R) + outdoorOffset(), R);
     $('nextStep').textContent = `Hierna: ${nxt.label} · ${nxt.durationS ? fmtTime(nxt.durationS) : nxt.distanceM + ' m'} @ ${fmtPace(k)} /km`;
   } else $('nextStep').textContent = (st === 'running' || st === 'paused') ? 'Laatste stap' : '';
 
@@ -2434,12 +2440,27 @@ function loadSettingsUI() {
   $('sAdjust').value = String(settings.adjust).replace('.', ',');
   $('sMax').value = String(settings.maxSpeed).replace('.', ',');
   $('sPause').value = String(settings.pauseSpeed).replace('.', ',');
+  $('sOutdoor').value = String(settings.outdoorDelta).replace('.', ',');
+  updateOutdoorUI();
   $('sStopEnd').checked = !!settings.stopAtEnd;
   $('sBeep').checked = !!settings.beep;
   $('sAcceptAll').checked = !!settings.acceptAll;
   $('sExtra').value = settings.extraServices || '';
   $('sIcuKey').value = icu.key || '';
   $('sIcuAthlete').value = icu.athlete || '';
+}
+
+function updateOutdoorUI() {
+  const d = Number(settings.outdoorDelta) || 0;
+  $('tOutdoor').checked = !!settings.outdoor;
+  $('tOutdoorLbl').textContent = `Buitencorrectie ${d >= 0 ? '+' : ''}${fmtNum(d)} km/u`;
+}
+
+async function onOutdoorToggle() {
+  settings.outdoor = $('tOutdoor').checked;
+  store.set('lb.settings', settings);
+  if (run.state === 'running') await applySpeed();
+  render();
 }
 
 function saveSettingsUI() {
@@ -2452,6 +2473,8 @@ function saveSettingsUI() {
   const a = num($('sAdjust').value); if (a > 0 && a <= 2) settings.adjust = a;
   const m = num($('sMax').value); if (m >= 3 && m <= 30) settings.maxSpeed = m;
   const ps = num($('sPause').value); if (ps === 0 || (ps >= 0.5 && ps <= 8)) settings.pauseSpeed = ps;
+  const od = num($('sOutdoor').value); if (od >= -3 && od <= 3) settings.outdoorDelta = Math.round(od * 10) / 10;
+  updateOutdoorUI();
   settings.stopAtEnd = $('sStopEnd').checked;
   settings.beep = $('sBeep').checked;
   settings.acceptAll = $('sAcceptAll').checked;
@@ -2549,6 +2572,7 @@ function init() {
   $('btnMinus').addEventListener('click', () => adjust(-1));
   $('btnPlus').addEventListener('click', () => adjust(1));
   $('btnSkip').addEventListener('click', () => advance(true));
+  $('tOutdoor').addEventListener('change', onOutdoorToggle);
   $('selWorkout').addEventListener('change', () => { store.set('lb.lastWorkout', +$('selWorkout').value); updateSummary(); });
 
   // Workouts: lijst

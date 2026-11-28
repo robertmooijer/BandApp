@@ -326,3 +326,21 @@ test('Intervals.icu: zonder sleutel verwijzing naar Instellingen; foute sleutel 
   assert.deepEqual(errors.filter(e => !/401/.test(e)), []);
   await context.close();
 });
+
+test('buitencorrectie: schakelaar telt +0,5 km/u op, ook direct tijdens de training', { timeout: 60000 }, async () => {
+  const { page, context, errors } = await openApp({ 'lb.workouts': [SHORT], 'lb.settings': { beep: false, outdoor: true, outdoorDelta: 0.5 } });
+  assert.equal(await page.isChecked('#tOutdoor'), true);
+  assert.equal(await page.textContent('#tOutdoorLbl'), 'Buitencorrectie +0,5 km/u');
+  await connectAndSelect(page);
+  assert.equal(await page.textContent('#tSpeed'), '8,5 km/u'); // voorbeeld eerste stap
+  await page.click('#btnStart');
+  await page.waitForFunction(() => window.__cmds.length >= 3);
+  assert.deepEqual((await page.evaluate(() => window.__cmds))[2], spd(8.5));
+  await page.click('#tOutdoor'); // uit tijdens de training
+  await page.waitForFunction(() => window.__cmds.length >= 4);
+  assert.deepEqual((await page.evaluate(() => window.__cmds))[3], spd(8));
+  assert.equal((await page.evaluate(() => JSON.parse(localStorage.getItem('lb.settings')))).outdoor, false);
+  await page.click('#btnStop');
+  assert.deepEqual(errors, []);
+  await context.close();
+});

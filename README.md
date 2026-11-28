@@ -99,6 +99,10 @@ Zo wordt een workout omgezet:
 
 Bij **Pauze** blijft de band standaard op wandelsnelheid draaien (3,0 km/u) in plaats van helemaal te stoppen. Bij **Hervat** gaat hij terug naar de doelsnelheid. Je stelt dit in bij Instellingen → "Snelheid bij pauze". Met 0 stopt de band bij pauze, zoals voorheen. De rode **STOP**-knop zet de band altijd stil.
 
+## Buitencorrectie
+
+Op een loopband voelt hetzelfde tempo vaak lichter dan buiten. Met de schakelaar **Buitencorrectie** op het tabblad Training gaat er bij elke stap van elke workout (ook geïmporteerde) standaard **+0,5 km/u** bij. Je kunt hem ook tijdens een training aan- of uitzetten; de band past zich direct aan. De grootte stel je in bij Instellingen → "Buitencorrectie" (van −3 tot +3 km/u). De schatting van tijd en afstand in de lijst houdt hier geen rekening mee.
+
 ## Tests
 
 Zie [tests/README.md](tests/README.md).
