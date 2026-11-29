@@ -18,7 +18,7 @@ Tip: via het deelmenu van Bluefy kun je de pagina als favoriet opslaan.
 - **− / +** passen de snelheid aan met de stapgrootte uit Instellingen.
 - Bij **Eigen tempo** typ je een tempo in min/km, bijvoorbeeld `5:30` of `530`. De app rekent dat om naar km/u en stuurt het naar de band. Net als − / + geldt het tot de volgende stap.
 - **STOP** staat altijd onderin in beeld.
-- **Vooraf versnellen**: de band heeft even nodig om op te trekken. Is de volgende stap sneller, dan stuurt de app de nieuwe snelheid zoveel eerder als het optrekken duurt (snelheidsverschil gedeeld door hoe snel de band optrekt), zodat de band bij de wissel al op tempo is. Hoe snel jouw band optrekt, meet de app zelf tijdens het lopen en onthoudt hij; bij Instellingen zie je de gemeten waarde en kun je het uitzetten. Afremmen gebeurt op de wissel zelf, zodat een werkblok niet korter wordt.
+- **Vooraf versnellen**: de band heeft tijd nodig om op te trekken (de KingSmith ongeveer 0,3 km/u per seconde, dus 12 km/u erbij duurt ruim een halve minuut). Is de volgende stap sneller, dan stuurt de app de nieuwe snelheid zoveel eerder als dat optrekken duurt (snelheidsverschil gedeeld door hoe snel de band optrekt, gerekend vanaf de snelheid waarop de band op dat moment echt zit), zodat de band bij de wissel op tempo is. Duurt het optrekken langer dan de stap ervoor, dan begint hij aan het begin van die stap. Hoe snel jouw band optrekt, meet de app zelf over de hele versnelling (van het versturen tot de band erop zit) en onthoudt hij; een tragere meting telt zwaarder mee dan een snellere. Bij Instellingen zie je de gemeten waarde en kun je het uitzetten. Afremmen gebeurt op de wissel zelf, zodat een werkblok niet korter wordt.
 
 ## Workouts maken
 

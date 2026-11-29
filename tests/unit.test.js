@@ -286,3 +286,12 @@ test('Intervals.icu: echte workout (Critical speed piramide, secs/km-bereiken en
   assert.equal(new Set(kmh).size, 5, 'vijf verschillende snelheden in het profiel');
   assert.equal(Math.round(app.estimateWorkout(steps, ZONES, RANGE).seconds), 3300);
 });
+
+test('vooraf versnellen: aantal seconden vooraf', () => {
+  // Gemeten op de KingSmith: 5,5 → 17,5 km/u duurde 37 s (≈ 0,32 km/u per s)
+  assert.equal(Math.round(app.leadSeconds(5.5, 17.5, 0.32) * 10) / 10, 37.5);
+  assert.equal(app.leadSeconds(8, 14, 6), 1);
+  assert.equal(app.leadSeconds(14, 8, 1), 0, 'afremmen: niet vooraf');
+  assert.equal(app.leadSeconds(1, 18, 0.1), 90, 'maximaal 90 s');
+  assert.equal(app.leadSeconds(6, 10, undefined), 8, 'zonder meting: 0,5 km/u per s');
+});

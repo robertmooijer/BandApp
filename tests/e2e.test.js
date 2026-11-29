@@ -36,7 +36,8 @@ Object.defineProperty(navigator, 'bluetooth', { value: undefined, writable: true
       cp.emit([0x80, b[0], 0x01]);
     }, 50); };
   setInterval(() => {
-    speed = speed < target ? Math.min(target, speed + 1.5) : Math.max(target, speed - 1.5);
+    const step = window.__accelTick || 1.5; // __accelTick: km/u per 250 ms (test voor een trage band)
+    speed = speed < target ? Math.min(target, speed + step) : Math.max(target, speed - step);
     dist += speed / 3.6 * 0.25;
     const v = Math.round(speed * 100), d = Math.round(dist);
     td.emit([0x04, 0x00, v & 255, v >> 8, d & 255, (d >> 8) & 255, d >> 16]);
@@ -645,7 +646,7 @@ test('vooraf versnellen: band is bij de stapwissel al op het nieuwe tempo; optre
   const v = await speedAtStepChange(page, 'Snel');
   assert.ok(v >= 12.5, `band al bijna op 14 km/u bij de wissel (was ${v})`);
   const log1 = await page.textContent('#log');
-  assert.match(log1, /Optrekken van de band gemeten: [\d,]+ km\/u per s/);
+  assert.match(log1, /Optrekken van de band gemeten: [\d,]+ km\/u in [\d,]+ s = [\d,]+ km\/u per s/);
   assert.match(log1, /Vooraf versnellen naar 14,0 km\/u \([\d,]+ s voor de stapwissel\)/);
   const st = await page.evaluate(() => JSON.parse(localStorage.getItem('lb.settings')));
   assert.equal(st.accelMeasured, true);
@@ -672,6 +673,51 @@ test('vooraf versnellen uit: nieuwe snelheid pas op de stapwissel', { timeout: 6
   assert.ok(v <= 9.6, `band nog rond 8 km/u bij de wissel (was ${v})`);
   assert.doesNotMatch(await page.textContent('#log'), /Vooraf versnellen/);
   await page.click('#btnStop');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('vooraf versnellen met een trage band (0,4 km/u per s): ruim op tijd beginnen, ook meer dan 15 s', { timeout: 90000 }, async () => {
+  // Zoals de echte KingSmith (±0,3 km/u per s). Eerder gemeten waarde: 0,4.
+  // Eerste stap lang genoeg om haalbaar te zijn: band zit na ±15 s op 6 km/u; 6 → 13 = 7 / 0,4 ≈ 17,5 s vooraf.
+  const SLOW = { name: 'Regressie', steps: [{ label: 'Langzaam', duration: '0:45', speed: 6 }, { label: 'Sprint', duration: '0:20', speed: 13 }] };
+  const { page, context, errors } = await openApp({ 'lb.workouts': [SLOW], 'lb.settings': { beep: false, accel: 0.4, accelMeasured: true, accelV: 2 } });
+  await page.evaluate(() => { window.__accelTick = 0.1; }); // 0,1 km/u per 250 ms = 0,4 km/u per s
+  await connectAndSelect(page);
+  await page.click('#btnStart');
+  await page.waitForFunction(() => /Vooraf versnellen naar 13,0 km\/u \(\d+,\d s voor de stapwissel\)/.test(document.getElementById('log').textContent), null, { timeout: 60000 });
+  const lead = parseFloat((await page.textContent('#log')).match(/Vooraf versnellen naar 13,0 km\/u \((\d+,\d) s/)[1].replace(',', '.'));
+  assert.ok(lead > 15 && lead < 21, 'ongeveer 17,5 s vooraf (meer dan de oude grens van 15 s): ' + lead);
+  const v = await speedAtStepChange(page, 'Sprint');
+  assert.ok(v >= 12.3, `band bij de wissel op ±13 km/u (was ${v})`);
+  // De hele versnelling bij de start (0 → 6 km/u) is gemeten: ongeveer 0,4 km/u per s
+  const st = await page.evaluate(() => JSON.parse(localStorage.getItem('lb.settings')));
+  assert.ok(st.accel > 0.25 && st.accel < 0.5, 'gemeten optrekken rond 0,4: ' + st.accel);
+  await page.click('#btnStop');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('vooraf versnellen, onhaalbaar kort blok: direct aan het begin van de stap versnellen', { timeout: 60000 }, async () => {
+  // Zoals de test van de gebruiker (30 s langzaam, dan veel sneller): de band haalt het niet op tijd,
+  // dus zo vroeg mogelijk beginnen = aan het begin van de stap ervoor.
+  const SHORTUP = { name: 'Regressie', steps: [{ label: 'Langzaam', duration: '0:20', speed: 5.5 }, { label: 'Sprint', duration: '0:20', speed: 13 }] };
+  const { page, context, errors } = await openApp({ 'lb.workouts': [SHORTUP], 'lb.settings': { beep: false, accel: 0.4, accelMeasured: true, accelV: 2 } });
+  await page.evaluate(() => { window.__accelTick = 0.1; });
+  await connectAndSelect(page);
+  await page.click('#btnStart');
+  await page.waitForFunction(() => run.state === 'running');
+  await page.waitForFunction(() => window.__cmds.some(c => c[0] === 0x02 && c[1] === 0x14 && c[2] === 0x05), null, { timeout: 3000 }); // 13,0 km/u
+  assert.ok(await page.evaluate(() => run.idx === 0 && run.elapsedMs < 2500), 'binnen de eerste seconden van de eerste stap');
+  await page.click('#btnStop');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('vooraf versnellen: oude (te optimistische) meting wordt vergeten', async () => {
+  const { page, context, errors } = await openApp({ 'lb.settings': { accel: 1.2, accelMeasured: true } });
+  assert.deepEqual(await page.evaluate(() => [settings.accel, settings.accelMeasured, settings.accelV]), [0.5, false, 2]);
+  assert.match(await page.textContent('#sAccelInfo'), /rekent hij met 0,5 km\/u per seconde/);
   assert.deepEqual(errors, []);
   await context.close();
 });
