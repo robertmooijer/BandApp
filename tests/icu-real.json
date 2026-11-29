@@ -1,0 +1,29 @@
+{
+  "name": "Critical speed piramide",
+  "type": "Run",
+  "workout_doc": {
+    "duration": 3300,
+    "pace_units": "MINS_KM",
+    "target": "POWER",
+    "steps": [
+      {"text":"Tempo","duration":300,"intensity":"active","pace":{"start":295,"end":305,"units":"secs/km"}},
+      {"text":"Tempo","duration":300,"intensity":"active","pace":{"start":285,"end":295,"units":"secs/km"}},
+      {"text":"Tempo","duration":300,"intensity":"active","pace":{"start":275,"end":285,"units":"secs/km"}},
+      {"text":"Tempo","duration":180,"intensity":"active","pace":{"start":238,"end":248,"units":"secs/km"}},
+      {"text":"Tempo","duration":60,"intensity":"active","pace":{"start":295,"end":305,"units":"secs/km"}},
+      {"text":"Tempo","duration":240,"intensity":"active","pace":{"start":238,"end":248,"units":"secs/km"}},
+      {"text":"Tempo","duration":60,"intensity":"active","pace":{"start":295,"end":305,"units":"secs/km"}},
+      {"text":"Tempo","duration":300,"intensity":"active","pace":{"start":238,"end":248,"units":"secs/km"}},
+      {"text":"Tempo","duration":60,"intensity":"active","pace":{"start":295,"end":305,"units":"secs/km"}},
+      {"text":"Walk","duration":120,"intensity":"rest"},
+      {"text":"Tempo","duration":300,"intensity":"active","pace":{"start":238,"end":248,"units":"secs/km"}},
+      {"text":"Tempo","duration":60,"intensity":"active","pace":{"start":295,"end":305,"units":"secs/km"}},
+      {"text":"Tempo","duration":240,"intensity":"active","pace":{"start":238,"end":248,"units":"secs/km"}},
+      {"text":"Tempo","duration":60,"intensity":"active","pace":{"start":295,"end":305,"units":"secs/km"}},
+      {"text":"Tempo","duration":180,"intensity":"active","pace":{"start":238,"end":248,"units":"secs/km"}},
+      {"text":"Tempo","duration":60,"intensity":"active","pace":{"start":295,"end":305,"units":"secs/km"}},
+      {"text":"Walk","duration":120,"intensity":"rest"},
+      {"text":"Tempo","duration":360,"intensity":"active","pace":{"start":295,"end":305,"units":"secs/km"}}
+    ]
+  }
+}

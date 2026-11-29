@@ -1264,6 +1264,8 @@ function icuStepTarget(st, doc, zones) {
  * Zet een Intervals.icu-event of -workout (opgehaald met resolve=true) om naar ons workout-schema.
  * Zie icuStepTarget voor hoe het doel per stap wordt bepaald. Geeft { workout, warnings }.
  */
+const ICU_WALK_KMH = 5; // wandeltempo voor rust-/wandelstappen zonder doel
+
 function icuToWorkout(ev, zones = DEFAULT_SETTINGS.zones) {
   const warnings = [];
   const doc = ev && ev.workout_doc;
@@ -1273,6 +1275,7 @@ function icuToWorkout(ev, zones = DEFAULT_SETTINGS.zones) {
   }
   let noTarget = 0, lap = 0, ramps = 0, count = 0;
   const src = { pctCs: 0, paceZone: 0, hr: 0, power: 0 };
+  let walks = 0;
   const label = st => {
     const t = st.text ? String(st.text).trim() : '';
     if (t) return t.length > 40 ? t.slice(0, 39) + '…' : t;
@@ -1299,6 +1302,12 @@ function icuToWorkout(ev, zones = DEFAULT_SETTINGS.zones) {
       const tgt = icuStepTarget(st, doc, zones);
       const base = lbl ? { label: lbl } : {};
       if (tgt && tgt.src in src) src[tgt.src]++;
+      if (!tgt && (st.intensity === 'rest' || /walk|wandel/i.test(String(st.text || '')))) {
+        // Rust- of wandelstap zonder doel: wandelen, niet hardlopen.
+        walks++;
+        out.push(Object.assign(base, dist ? { distance: dist } : { duration: fmtTime(dur) }, { speed: ICU_WALK_KMH }));
+        continue;
+      }
       if (!tgt || !tgt.ms) {
         if (!tgt) noTarget++;
         out.push(Object.assign(base, dist ? { distance: dist } : { duration: fmtTime(dur) }, { zone: tgt ? tgt.zone : 'Rustig' }));
@@ -1328,6 +1337,7 @@ function icuToWorkout(ev, zones = DEFAULT_SETTINGS.zones) {
   if (src.paceZone) warnings.push(`${n(src.paceZone)}: tempozone omgezet naar een app-zone (schatting).`);
   if (src.hr) warnings.push(`${n(src.hr)}: alleen een hartslagdoel; omgezet naar een app-zone (schatting).`);
   if (src.power) warnings.push(`${n(src.power)}: alleen een vermogensdoel; omgezet naar een app-zone (schatting).`);
+  if (walks) warnings.push(`${walks} ${walks === 1 ? 'wandel-/ruststap' : 'wandel-/ruststappen'} zonder doel op wandeltempo (${fmtNum(ICU_WALK_KMH)} km/u) gezet.`);
   if (noTarget) warnings.push(`${noTarget} van de ${count} stappen ${noTarget === 1 ? 'heeft' : 'hebben'} geen tempo-doel (bv. alleen hartslag of vermogen) en ${noTarget === 1 ? 'staat' : 'staan'} nu op zone Rustig.`);
   if (lap) warnings.push(`${lap} ${lap === 1 ? 'stap' : 'stappen'} "tot lap-knop" ${lap === 1 ? 'is' : 'zijn'} omgezet naar 5:00.`);
   if (ramps) warnings.push(`${ramps} oplopend tempo ${ramps === 1 ? 'is' : 'zijn'} opgedeeld in treden.`);

@@ -264,3 +264,25 @@ test('Intervals.icu: tempo als % van drempeltempo, zones, hartslag en vermogen',
   r = app.icuToWorkout(ev([{ duration: 60, pace: { units: '%pace', value: 50 }, _pace: { value: 4 } }]), ZONES);
   assert.equal(r.workout.steps[0].pace, '4:10');
 });
+
+test('Intervals.icu: echte workout (Critical speed piramide, secs/km-bereiken en wandelpauzes)', () => {
+  const real = require('./icu-real.json');
+  const { workout, warnings } = app.icuToWorkout(real, ZONES);
+  const w = j(workout);
+  assert.equal(w.name, 'Critical speed piramide');
+  assert.equal(w.steps.length, 18);
+  // Midden van het bereik: 295–305 s/km → 5:00, 285–295 → 4:50, 275–285 → 4:40, 238–248 → 4:03
+  assert.deepEqual(w.steps.slice(0, 5).map(s => [s.duration, s.pace]), [['5:00', '5:00'], ['5:00', '4:50'], ['5:00', '4:40'], ['3:00', '4:03'], ['1:00', '5:00']]);
+  assert.deepEqual(w.steps[9], { label: 'Walk', duration: '2:00', speed: 5 });
+  assert.deepEqual(w.steps[16], { label: 'Walk', duration: '2:00', speed: 5 });
+  assert.deepEqual(w.steps[17], { label: 'Tempo', duration: '6:00', pace: '5:00' });
+  assert.ok(w.steps.every(s => s.pace || s.speed), 'geen enkele stap op de terugval-zone');
+  assert.deepEqual(j(warnings), ['2 wandel-/ruststappen zonder doel op wandeltempo (5 km/u) gezet.']);
+  // Wat naar de band gaat (stappen van 0,1 km/u) en de totale duur
+  const steps = app.flattenWorkout(w);
+  const kmh = steps.map(s => app.resolveSpeed(s.spec, ZONES, RANGE));
+  assert.deepEqual(j(kmh.slice(0, 4)), [12, 12.4, 12.9, 14.8]);
+  assert.equal(kmh[9], 5);
+  assert.equal(new Set(kmh).size, 5, 'vijf verschillende snelheden in het profiel');
+  assert.equal(Math.round(app.estimateWorkout(steps, ZONES, RANGE).seconds), 3300);
+});

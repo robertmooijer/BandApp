@@ -598,3 +598,27 @@ test('Training: mini-profiel met huidige stap en positielijn, ring in zonekleur'
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test('Intervals.icu: echte workout geeft een profiel met verschillende snelheden (geen blauw blok)', async () => {
+  const real = require('./icu-real.json');
+  const { page, context, errors } = await openApp({ 'lb.icu': { key: 'testsleutel', athlete: '' } });
+  await page.route('https://intervals.icu/**', route => route.fulfill({ status: 200, contentType: 'application/json',
+    headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, accept' },
+    body: JSON.stringify([Object.assign({ id: 7, start_date_local: '2026-11-30T00:00:00', category: 'WORKOUT' }, real)]) }));
+  await page.click('nav.tabs button[data-tab=lib]');
+  await page.click('#btnIcu');
+  await page.waitForSelector('#icuList [data-icu="0"]');
+  await page.click('#icuList [data-icu="0"]');
+  assert.equal(await page.inputValue('#edName'), 'Critical speed piramide');
+  assert.match(await page.textContent('#edStats'), /±55:00 .* 18 stappen/);
+  const heights = await page.$$eval('#edProfile .pbar', bs => bs.map(b => Math.round(b.getBoundingClientRect().height)));
+  assert.equal(heights.length, 18);
+  assert.ok(new Set(heights).size >= 5, 'vijf verschillende hoogtes: ' + JSON.stringify(heights));
+  assert.ok(heights[3] > heights[0] && heights[0] > heights[9], 'CS-blok hoger dan 5:00, wandelen het laagst');
+  assert.match(await page.textContent('#edNotice'), /wandeltempo/);
+  await page.locator('#edProfile').screenshot({ path: path.join(SHOTS, '9-intervals-profiel.png') });
+  await page.click('#edSave');
+  assert.ok((await trainOptions(page)).includes('Critical speed piramide'));
+  assert.deepEqual(errors, []);
+  await context.close();
+});
