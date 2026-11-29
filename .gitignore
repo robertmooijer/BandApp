@@ -1,5 +1,7 @@
-node_modules/
-.npm-cache/
+.design/
 .e2e.log
+.e2e.log
+.npm-cache/
 .pwtrace.log
 .research/
+node_modules/

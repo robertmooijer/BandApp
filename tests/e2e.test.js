@@ -238,6 +238,9 @@ const SHORT = {
 };
 const spd = kmh => { const v = Math.round(kmh * 100); return [0x02, v & 255, v >> 8]; };
 
+// Langere workout (zelfde naam) voor tests die niet afhankelijk mogen zijn van de snelheid van de testmachine.
+const LONG = { name: 'Regressie', steps: [{ label: 'A', duration: '3:00', speed: 8 }, { label: 'B', duration: '3:00', speed: 10 }] };
+
 async function connectAndSelect(page) {
   await page.click('#btnConnect');
   await page.waitForSelector('#conn.on');
@@ -265,7 +268,7 @@ test('regressie: workout afdraaien tegen de mock-loopband', { timeout: 90000 }, 
 });
 
 test('pauze: band loopt door op wandelsnelheid in plaats van te stoppen', { timeout: 60000 }, async () => {
-  const { page, context, errors } = await openApp({ 'lb.workouts': [SHORT], 'lb.settings': { beep: false, pauseSpeed: 3 } });
+  const { page, context, errors } = await openApp({ 'lb.workouts': [LONG], 'lb.settings': { beep: false, pauseSpeed: 3 } });
   await connectAndSelect(page);
   await page.click('#btnStart');
   await page.waitForFunction(() => document.getElementById('stepLabel').textContent === 'A');
@@ -332,7 +335,7 @@ test('Intervals.icu: zonder sleutel verwijzing naar Instellingen; foute sleutel 
 });
 
 test('buitencorrectie: schakelaar telt +0,5 km/u op, ook direct tijdens de training', { timeout: 60000 }, async () => {
-  const { page, context, errors } = await openApp({ 'lb.workouts': [SHORT], 'lb.settings': { beep: false, outdoor: true, outdoorDelta: 0.5 } });
+  const { page, context, errors } = await openApp({ 'lb.workouts': [LONG], 'lb.settings': { beep: false, outdoor: true, outdoorDelta: 0.5 } });
   assert.equal(await page.isChecked('#tOutdoor'), true);
   assert.equal(await page.textContent('#tOutdoorLbl'), 'Buitencorrectie +0,5 km/u');
   await connectAndSelect(page);
@@ -363,7 +366,7 @@ async function startRunning(page) {
 }
 
 test('STOP: werkt ook als er een melding in beeld staat', { timeout: 60000 }, async () => {
-  const { page, context, errors } = await openApp({ 'lb.workouts': [SHORT], 'lb.settings': { beep: false, pauseSpeed: 3 } });
+  const { page, context, errors } = await openApp({ 'lb.workouts': [LONG], 'lb.settings': { beep: false, pauseSpeed: 3 } });
   await startRunning(page);
   await page.click('#btnStart'); // Pauze → melding
   await page.waitForSelector('#toast:not(.hidden)');
@@ -383,7 +386,7 @@ test('STOP: werkt ook als er een melding in beeld staat', { timeout: 60000 }, as
 });
 
 test('STOP: direct na Start stuurt geen start/snelheid meer na de stop', { timeout: 60000 }, async () => {
-  const { page, context, errors } = await openApp({ 'lb.workouts': [SHORT], 'lb.settings': { beep: false } });
+  const { page, context, errors } = await openApp({ 'lb.workouts': [LONG], 'lb.settings': { beep: false } });
   await connectAndSelect(page);
   await page.click('#btnStart');
   await page.click('#btnStop');
@@ -399,7 +402,7 @@ test('STOP: direct na Start stuurt geen start/snelheid meer na de stop', { timeo
 });
 
 test('STOP: band die de eerste stop negeert, krijgt automatisch opnieuw stop', { timeout: 60000 }, async () => {
-  const { page, context, errors } = await openApp({ 'lb.workouts': [SHORT], 'lb.settings': { beep: false } });
+  const { page, context, errors } = await openApp({ 'lb.workouts': [LONG], 'lb.settings': { beep: false } });
   await startRunning(page);
   await page.evaluate(() => { window.__ignoreStop = 1; });
   await page.click('#btnStop');
@@ -412,7 +415,7 @@ test('STOP: band die de eerste stop negeert, krijgt automatisch opnieuw stop', {
 });
 
 test('STOP: vanuit pauze op wandelsnelheid zet de band stil', { timeout: 60000 }, async () => {
-  const { page, context, errors } = await openApp({ 'lb.workouts': [SHORT], 'lb.settings': { beep: false, pauseSpeed: 3 } });
+  const { page, context, errors } = await openApp({ 'lb.workouts': [LONG], 'lb.settings': { beep: false, pauseSpeed: 3 } });
   await startRunning(page);
   await page.click('#btnStart'); // Pauze
   await page.waitForFunction(() => live.speed > 0 && live.speed <= 3.01, null, { timeout: 15000 });
@@ -453,7 +456,7 @@ test('Training: STOP altijd in beeld, labels met eenheden, zonelabel', { timeout
 const isPause = c => c[0] === 0x08 && c[1] === 0x02;
 
 test('KingSmith: STOP valt direct terug op Pauze en de band staat snel stil', { timeout: 60000 }, async () => {
-  const { page, context, errors } = await openApp({ 'lb.workouts': [SHORT], 'lb.settings': { beep: false } });
+  const { page, context, errors } = await openApp({ 'lb.workouts': [LONG], 'lb.settings': { beep: false } });
   await page.addInitScript(() => { window.__stopRejected = true; });
   await page.evaluate(() => { window.__stopRejected = true; });
   await startRunning(page);
@@ -502,6 +505,53 @@ test('KingSmith: Diagnose-knop Stop gebruikt ook Pauze als Stop geweigerd wordt'
   await page.waitForFunction(() => live.speed >= 4.9);
   await page.click('#dStop');
   await page.waitForFunction(() => live.speed === 0, null, { timeout: 8000 });
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+/* ---------- Snelheidsprofiel en eigen tempo ---------- */
+
+test('profiel in de editor: balken met verschillende hoogtes per snelheid; tikken opent het blok', async () => {
+  const { page, context, errors } = await openApp();
+  await page.click('nav.tabs button[data-tab=lib]');
+  await page.click('#wList [data-act=edit][data-i="3"]'); // CS 5×1 km: Rustig, CS, 9 km/u
+  const bars = await page.$$eval('#edProfile .pbar', bs => bs.map(b => ({ h: b.getBoundingClientRect().height, path: b.dataset.path })));
+  assert.equal(bars.length, 1 + 5 * 2 + 1);
+  const heights = [...new Set(bars.map(b => Math.round(b.h)))];
+  assert.ok(heights.length >= 3, 'minstens drie verschillende hoogtes: ' + JSON.stringify(heights));
+  assert.ok(Math.round(bars[1].h) > Math.round(bars[0].h), 'CS-balk hoger dan Rustig');
+  assert.ok(Math.round(bars[0].h) > Math.round(bars[2].h), 'Rustig (10,9) hoger dan 9 km/u');
+  assert.ok(await page.$$eval('#edProfile .pgrid', g => g.length) >= 3, 'hulplijnen met km/u');
+  await page.locator('#edProfile').screenshot({ path: path.join(SHOTS, '7-profiel.png') });
+  // Tikken op de 2e CS-balk opent herhaling + stap 1.0
+  const bar = (await page.$$('#edProfile .pbar'))[3];
+  await bar.click();
+  assert.equal(await page.isVisible('#blk-1-0 .bbody'), true);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('eigen tempo: min/km invoeren zet de band op de omgerekende km/u', { timeout: 60000 }, async () => {
+  const { page, context, errors } = await openApp({ 'lb.workouts': [LONG], 'lb.settings': { beep: false } });
+  assert.equal(await page.isDisabled('#manPace'), true, 'alleen tijdens een training');
+  await startRunning(page);
+  assert.equal(await page.isDisabled('#manPace'), false);
+  const cmdCount = () => page.evaluate(() => window.__cmds.length);
+  const lastCmd = () => page.evaluate(() => window.__cmds[window.__cmds.length - 1]);
+  const n = await cmdCount();
+  await page.fill('#manPace', '7.00');
+  await page.press('#manPace', 'Enter');
+  await page.waitForFunction(k => window.__cmds.length > k, n);
+  assert.deepEqual(await lastCmd(), spd(8.6)); // 7:00 min/km = 8,57 → 8,6 km/u
+  await page.waitForFunction(() => /^8,6 km\/u \(\+0,6\)$/.test(document.getElementById('tSpeed').textContent), null, { timeout: 3000 });
+  await page.waitForFunction(() => /Band op 8,6 km\/u/.test(document.getElementById('toast').textContent), null, { timeout: 3000 });
+  // Ongeldige invoer: geen commando
+  const m = await cmdCount();
+  await page.fill('#manPace', 'abc');
+  await page.click('#btnSetPace');
+  assert.match(await page.textContent('#toast'), /m:ss/);
+  assert.equal(await cmdCount(), m);
+  await page.click('#btnStop');
   assert.deepEqual(errors, []);
   await context.close();
 });

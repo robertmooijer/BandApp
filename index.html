@@ -122,10 +122,11 @@
   #edName { font-size: 18px; font-weight: 600; margin-top: 4px; }
   .edstats { color: var(--muted); font-size: 14px; margin: 6px 2px; }
   .profile { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px; margin: 10px 0; }
-  .pwrap { display: flex; gap: 6px; }
-  .pwrap svg { display: block; flex: 1; width: 100%; height: 110px; background: #12161c; border-radius: 6px; }
-  .pwrap rect[data-path] { cursor: pointer; }
-  .ylab { display: flex; flex-direction: column; justify-content: space-between; font-size: 11px; color: var(--muted); text-align: right; min-width: 24px; }
+  .pchart { position: relative; height: 130px; margin: 4px 0 0 30px; background: #10141a; border-radius: 8px; }
+  .pgrid { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed rgba(255,255,255,.09); }
+  .pgrid span { position: absolute; left: -30px; width: 24px; top: -8px; text-align: right; font-size: 11px; color: var(--muted); }
+  .pbar { position: absolute; bottom: 0; background: var(--bc); border-radius: 4px 4px 0 0; box-shadow: inset -1px 0 0 #10141a; }
+  .pbar[data-path] { cursor: pointer; }
   .xlab { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin: 4px 0 0 30px; }
   .block { background: var(--card); border: 1px solid var(--line); border-left: 5px solid #8b95a3; border-radius: 12px; margin: 8px 0; }
   .block.err { border-top-color: var(--stop); border-right-color: var(--stop); border-bottom-color: var(--stop); }
@@ -186,6 +187,9 @@
   .btn.adj { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; padding: 8px 6px; }
   .btn.adj .sym { font-size: 28px; font-weight: 700; }
   .btn.adj small { font-size: 11px; font-weight: 600; color: var(--muted); }
+  .paceset { display: flex; gap: 8px; align-items: center; margin: 0 0 10px; }
+  .paceset input { flex: 1; min-width: 0; min-height: 48px; font-size: 18px; font-weight: 600; }
+  .paceset .btn { min-height: 48px; padding: 0 18px; }
   .stopbar { position: sticky; bottom: 0; z-index: 6; padding: 12px 0 calc(env(safe-area-inset-bottom) + 10px);
     background: linear-gradient(rgba(14,17,22,0), var(--bg) 38%); }
   .btn.stop { margin-top: 0; background: linear-gradient(135deg, #ff5a5f 0%, #c81e3a 100%); border-color: transparent;
@@ -255,6 +259,11 @@
       <button id="btnStart" class="btn go">Start</button>
       <button id="btnPlus" class="btn adj" aria-label="Sneller"><span class="sym">+</span><small id="adjPlus">0,1 km/u</small></button>
     </div>
+    <form class="paceset" id="paceForm" autocomplete="off">
+      <input id="manPace" inputmode="decimal" enterkeyhint="go" placeholder="Eigen tempo, bv. 5:30" aria-label="Eigen tempo in min/km">
+      <span class="unit">min/km</span>
+      <button id="btnSetPace" class="btn" type="submit">Zet</button>
+    </form>
     <div class="controls one">
       <button id="btnSkip" class="btn">Volgende stap ›</button>
     </div>
@@ -1715,6 +1724,23 @@ async function adjust(sign) {
   render();
 }
 
+/** Handmatig tempo (min/km) → km/u naar de band; geldt tot de volgende stap (zoals − / +). */
+async function setManualPace(e) {
+  if (e) e.preventDefault();
+  if (run.state !== 'running') { toast('Een eigen tempo kun je tijdens een training instellen.'); return; }
+  const step = currentStep();
+  if (!step) return;
+  const p = parsePace(normalizePace($('manPace').value));
+  if (!p) { toast('Geef een tempo als m:ss, bijvoorbeeld 5:30.'); return; }
+  const want = clampSpeed(paceToKmh(p), range());
+  run.manual = Math.round((want - stepBase(step)) * 100) / 100;
+  await applySpeed();
+  $('manPace').value = '';
+  $('manPace').blur();
+  toast(`Band op ${fmtSpeed(want)} (≈ ${fmtPace(want)} min/km) tot de volgende stap.`);
+  render();
+}
+
 function stepProgress(step) {
   const el = (run.elapsedMs - run.stepStartMs) / 1000;
   if (step.durationS) {
@@ -1836,6 +1862,7 @@ function render() {
   else if (st === 'paused') { b.textContent = 'Hervat'; b.className = 'btn go'; b.disabled = !tm.connected; }
   else { b.textContent = st === 'finished' ? 'Opnieuw' : 'Start'; b.className = 'btn go'; b.disabled = !tm.connected; }
   $('btnMinus').disabled = $('btnPlus').disabled = st !== 'running';
+  $('manPace').disabled = $('btnSetPace').disabled = st !== 'running';
   $('btnSkip').disabled = !(st === 'running' || st === 'paused');
   $('selWorkout').disabled = st === 'running' || st === 'starting' || st === 'paused';
 }
@@ -2203,18 +2230,22 @@ function refreshEditor() {
 function profileHtml(prof) {
   const { segs, total } = prof;
   if (!segs.length || !(total > 0)) return '<div class="muted">Nog geen snelheidsprofiel.</div>';
-  const W = 1000, H = 100;
+  // HTML-balken met procentuele hoogtes: geeft in elke browser (ook Bluefy) hetzelfde beeld.
   const speeds = segs.map(s => s.kmh);
   const lo = Math.max(0, Math.floor(Math.min(...speeds)) - 1), hi = Math.ceil(Math.max(...speeds) + 0.3);
-  const rects = segs.map(s => {
-    const x = s.t0 / total * W, w = Math.max((s.t1 - s.t0) / total * W, 1);
-    const h = Math.max(3, (s.kmh - lo) / (hi - lo) * H);
+  const span = hi - lo, tick = span <= 6 ? 1 : span <= 12 ? 2 : 4;
+  let grid = '';
+  for (let v = Math.ceil(lo / tick) * tick; v <= hi; v += tick) {
+    grid += `<div class="pgrid" style="bottom:${((v - lo) / span * 100).toFixed(2)}%"><span>${v}</span></div>`;
+  }
+  const bars = segs.map(s => {
+    const left = s.t0 / total * 100, width = Math.max((s.t1 - s.t0) / total * 100, 0.4);
+    const h = Math.max(3, (s.kmh - lo) / span * 100);
     const fill = s.zone && ZONE_COLORS[s.zone] ? ZONE_COLORS[s.zone] : FREE_COLOR;
-    return `<rect x="${x.toFixed(2)}" y="${(H - h).toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" fill="${fill}"`
-      + ` stroke="#12161c" stroke-width="1" vector-effect="non-scaling-stroke"${s.path != null ? ` data-path="${s.path}"` : ''}/>`;
+    return `<div class="pbar"${s.path != null ? ` data-path="${s.path}"` : ''} style="left:${left.toFixed(3)}%;width:${width.toFixed(3)}%;height:${h.toFixed(2)}%;--bc:${fill}"`
+      + ` title="${fmtSpeed(s.kmh)} · ${fmtPace(s.kmh)} min/km"></div>`;
   }).join('');
-  return `<div class="pwrap"><div class="ylab num"><span>${hi}</span><span>${lo}</span></div>
-    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Snelheidsprofiel">${rects}</svg></div>
+  return `<div class="pchart" role="img" aria-label="Snelheidsprofiel">${grid}${bars}</div>
     <div class="xlab num"><span>0:00</span><span>snelheid (km/u) over tijd</span><span>${fmtTime(total)}</span></div>`;
 }
 
@@ -2717,6 +2748,7 @@ function init() {
   $('btnStop').addEventListener('click', userStop);
   $('btnMinus').addEventListener('click', () => adjust(-1));
   $('btnPlus').addEventListener('click', () => adjust(1));
+  $('paceForm').addEventListener('submit', setManualPace);
   $('btnSkip').addEventListener('click', () => advance(true));
   $('tOutdoor').addEventListener('change', onOutdoorToggle);
   $('selWorkout').addEventListener('change', () => { store.set('lb.lastWorkout', +$('selWorkout').value); updateSummary(); });
@@ -2741,7 +2773,7 @@ function init() {
   $('edName').addEventListener('input', () => { ed.state.name = $('edName').value; refreshEditor(); });
   $('edBlocks').addEventListener('click', onBlocksClick);
   $('edBlocks').addEventListener('input', onBlocksInput);
-  $('edProfile').addEventListener('click', e => { const r = e.target.closest('rect[data-path]'); if (r && ed.mode === 'blocks') jumpToBlock(r.dataset.path); });
+  $('edProfile').addEventListener('click', e => { const r = e.target.closest('.pbar[data-path]'); if (r && ed.mode === 'blocks') jumpToBlock(r.dataset.path); });
   $('edAddStep').addEventListener('click', () => addBlock('step'));
   $('edAddRepeat').addEventListener('click', () => addBlock('repeat'));
   $('edModeBlocks').addEventListener('click', () => setEditorMode('blocks'));
