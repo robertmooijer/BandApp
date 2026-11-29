@@ -18,6 +18,7 @@ Tip: via het deelmenu van Bluefy kun je de pagina als favoriet opslaan.
 - **− / +** passen de snelheid aan met de stapgrootte uit Instellingen.
 - Bij **Eigen tempo** typ je een tempo in min/km, bijvoorbeeld `5:30` of `530`. De app rekent dat om naar km/u en stuurt het naar de band. Net als − / + geldt het tot de volgende stap.
 - **STOP** staat altijd onderin in beeld.
+- **Vooraf versnellen**: de band heeft even nodig om op te trekken. Is de volgende stap sneller, dan stuurt de app de nieuwe snelheid zoveel eerder als het optrekken duurt (snelheidsverschil gedeeld door hoe snel de band optrekt), zodat de band bij de wissel al op tempo is. Hoe snel jouw band optrekt, meet de app zelf tijdens het lopen en onthoudt hij; bij Instellingen zie je de gemeten waarde en kun je het uitzetten. Afremmen gebeurt op de wissel zelf, zodat een werkblok niet korter wordt.
 
 ## Workouts maken
 

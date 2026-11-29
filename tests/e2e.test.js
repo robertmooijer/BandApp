@@ -622,3 +622,56 @@ test('Intervals.icu: echte workout geeft een profiel met verschillende snelheden
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+/* ---------- Vooraf versnellen bij een snellere stap ---------- */
+
+// Mock-band trekt op met 6 km/u per seconde (1,5 km/u per 250 ms).
+const STEPUP = { name: 'Regressie', steps: [
+  { label: 'Rustig', duration: '0:08', speed: 8 },
+  { label: 'Snel', duration: '0:30', speed: 14 },
+  { label: 'Herstel', duration: '0:30', speed: 8 },
+] };
+
+async function speedAtStepChange(page, label) {
+  await page.waitForFunction(l => document.getElementById('stepLabel').textContent === l, label, { timeout: 30000, polling: 50 });
+  return page.evaluate(() => live.speed);
+}
+
+test('vooraf versnellen: band is bij de stapwissel al op het nieuwe tempo; optrekken wordt gemeten', { timeout: 90000 }, async () => {
+  const { page, context, errors } = await openApp({ 'lb.workouts': [STEPUP], 'lb.settings': { beep: false } });
+  assert.equal(await page.isChecked('#sLead'), true, 'standaard aan');
+  await connectAndSelect(page);
+  await page.click('#btnStart');
+  const v = await speedAtStepChange(page, 'Snel');
+  assert.ok(v >= 12.5, `band al bijna op 14 km/u bij de wissel (was ${v})`);
+  const log1 = await page.textContent('#log');
+  assert.match(log1, /Optrekken van de band gemeten: [\d,]+ km\/u per s/);
+  assert.match(log1, /Vooraf versnellen naar 14,0 km\/u \([\d,]+ s voor de stapwissel\)/);
+  const st = await page.evaluate(() => JSON.parse(localStorage.getItem('lb.settings')));
+  assert.equal(st.accelMeasured, true);
+  assert.ok(st.accel > 3 && st.accel < 9, 'gemeten optrekken rond 6 km/u per s: ' + st.accel);
+  // Afremmen niet vooraf: vlak voor de wissel naar Herstel loopt de band nog 14 km/u
+  await page.waitForFunction(() => run.idx === 1 && run.elapsedMs - run.stepStartMs > 29000, null, { timeout: 40000, polling: 50 });
+  assert.ok(await page.evaluate(() => live.speed) >= 13.9, 'nog op 14 km/u tot de wissel');
+  await speedAtStepChange(page, 'Herstel');
+  // Elke snelheid precies één keer verstuurd (geen dubbele opdracht bij de wissel)
+  const speeds = (await page.evaluate(() => window.__cmds)).filter(c => c[0] === 0x02);
+  assert.deepEqual(speeds, [spd(8), spd(14), spd(8)]);
+  await page.click('#btnStop');
+  assert.match(await page.textContent('#sAccelInfo'), /km\/u per seconde \(gemeten\)/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('vooraf versnellen uit: nieuwe snelheid pas op de stapwissel', { timeout: 60000 }, async () => {
+  const { page, context, errors } = await openApp({ 'lb.workouts': [STEPUP], 'lb.settings': { beep: false, leadAccel: false } });
+  assert.equal(await page.isChecked('#sLead'), false);
+  await connectAndSelect(page);
+  await page.click('#btnStart');
+  const v = await speedAtStepChange(page, 'Snel');
+  assert.ok(v <= 9.6, `band nog rond 8 km/u bij de wissel (was ${v})`);
+  assert.doesNotMatch(await page.textContent('#log'), /Vooraf versnellen/);
+  await page.click('#btnStop');
+  assert.deepEqual(errors, []);
+  await context.close();
+});

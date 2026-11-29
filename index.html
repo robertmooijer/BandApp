@@ -458,6 +458,8 @@ Een .json met één workout of een lijst workouts kan worden geïmporteerd.</pre
       <input id="sOutdoor" inputmode="decimal">
       <label class="f">Snelheid bij pauze (km/u, 0 = band stopt)</label>
       <input id="sPause" inputmode="decimal">
+      <label class="check"><input id="sLead" type="checkbox"> Vooraf versnellen bij een snellere stap</label>
+      <p class="muted" id="sAccelInfo" style="margin-top:-6px"></p>
       <label class="check"><input id="sStopEnd" type="checkbox"> Band stoppen aan het einde van de workout</label>
       <label class="check"><input id="sBeep" type="checkbox"> Pieptonen bij stapwissel</label>
       <label class="check"><input id="sAcceptAll" type="checkbox"> Alle Bluetooth-apparaten tonen bij verbinden</label>
@@ -533,7 +535,7 @@ const ZONE_NAMES = ['Rustig', 'AeT', 'CS', 'VO2max'];
 
 const DEFAULT_SETTINGS = {
   zones: { Rustig: '5:30', AeT: '4:31', CS: '4:00', VO2max: '3:32' },
-  adjust: 0.1, maxSpeed: 18, pauseSpeed: 3, outdoor: false, outdoorDelta: 0.5, stopAtEnd: true, beep: true, acceptAll: false, extraServices: '',
+  adjust: 0.1, maxSpeed: 18, pauseSpeed: 3, outdoor: false, outdoorDelta: 0.5, leadAccel: true, accel: 1.0, accelMeasured: false, stopAtEnd: true, beep: true, acceptAll: false, extraServices: '',
 };
 
 const PRESETS = [
@@ -1656,10 +1658,34 @@ function releaseAwake() { try { if (wakeLock) wakeLock.release(); } catch (e) { 
 /* ---------- Data van de band ---------- */
 
 tm.log = log;
+/* Optrekken van de band meten (km/u per seconde), tussen 20% en 80% van een versnelling. */
+const accelTrack = { on: false };
+function trackAccel(target) {
+  if (live.speed == null || target - live.speed < 1) { accelTrack.on = false; return; }
+  Object.assign(accelTrack, { on: true, start: live.speed, target, t20: null, v20: null, until: performance.now() + 30000 });
+}
+function onAccelSample(v, t) {
+  const a = accelTrack;
+  if (!a.on) return;
+  const f = (v - a.start) / (a.target - a.start);
+  if (t > a.until || f < -0.2) { a.on = false; return; }
+  if (a.t20 == null) { if (f >= 0.2) { a.t20 = t; a.v20 = v; } return; }
+  if (f < 0.8) return;
+  a.on = false;
+  const dt = (t - a.t20) / 1000, rate = (v - a.v20) / dt;
+  if (!(dt >= 0.2 && rate > 0.1 && rate < 10)) return;
+  settings.accel = Math.round((settings.accelMeasured ? 0.6 * settings.accel + 0.4 * rate : rate) * 100) / 100;
+  settings.accelMeasured = true;
+  store.set('lb.settings', settings);
+  updateAccelInfo();
+  log(`Optrekken van de band gemeten: ${fmtNum(rate)} km/u per s (gemiddeld ${fmtNum(settings.accel)}).`);
+}
+
 tm.onData = d => {
   const t = performance.now();
   if (d.speed !== undefined) {
     live.speed = d.speed; live.speedAt = t;
+    onAccelSample(d.speed, t);
     if (d.speed > 0.2) { live.seenMoving = true; live.zeroSince = null; }
     else if (live.zeroSince == null) live.zeroSince = t;
   }
@@ -1725,6 +1751,12 @@ async function applySpeed() {
   if (!step) return;
   const kmh = stepTarget(step);
   run.target = kmh;
+  if (run.leadIdx === run.idx - 1 && run.leadKmh != null && Math.abs(run.leadKmh - kmh) < 0.01) {
+    run.leadIdx = null; // al vooraf gestuurd (vooraf versnellen)
+    return;
+  }
+  run.leadIdx = null;
+  trackAccel(kmh);
   try {
     const r = await tm.setSpeed(kmh);
     if (r.result === 3) toast(`Band weigert ${fmtSpeed(kmh)} (buiten bereik).`);
@@ -1753,7 +1785,7 @@ async function startOrResume() {
     run.distM = 0; run.stepStartDist = 0; run.manual = 0; run.beepedAt = null;
   }
   unlockAudio(); keepAwake();
-  run.state = 'starting'; run.pauseReason = '';
+  run.state = 'starting'; run.pauseReason = ''; run.leadIdx = null;
   render();
   try {
     await tm.ensureControl();
@@ -1883,6 +1915,27 @@ function stepProgress(step) {
   return { done: remM <= 0, frac: Math.min(1, cov / step.distanceM), remainS: remM / v, label: `${Math.max(0, Math.ceil(remM))} m` };
 }
 
+/**
+ * Vooraf versnellen: is de volgende stap sneller, dan gaat de nieuwe snelheid zoveel eerder naar de band
+ * als het optrekken duurt (snelheidsverschil / gemeten optrekken), zodat de band bij de stapwissel op tempo is.
+ * Afremmen gebeurt op de stapwissel zelf (dat gaat van de herstelstap af, niet van het werkblok).
+ */
+function maybeLead(step, p) {
+  if (!settings.leadAccel || run.leadIdx === run.idx) return;
+  const next = run.steps[run.idx + 1];
+  if (!next) return;
+  const cur = run.target != null ? run.target : stepTarget(step);
+  const nk = clampSpeed(stepBase(next), range());
+  if (nk <= cur + 0.15) return;
+  const lead = Math.min(15, (nk - cur) / Math.max(0.2, Number(settings.accel) || 1));
+  if (p.remainS > lead) return;
+  run.leadIdx = run.idx; run.leadKmh = nk;
+  run.verify = null; // de controle op de vorige snelheid is niet meer van toepassing
+  log(`Vooraf versnellen naar ${fmtSpeed(nk)} (${lead.toFixed(1).replace('.', ',')} s voor de stapwissel).`);
+  trackAccel(nk);
+  tm.setSpeed(nk).catch(e => log('Vooraf versnellen mislukt: ' + describeError(e)));
+}
+
 function tick() {
   const now = performance.now();
   if (run.state === 'running') {
@@ -1892,12 +1945,15 @@ function tick() {
       const p = stepProgress(step);
       const secLeft = Math.ceil(p.remainS);
       if (secLeft <= 3 && secLeft >= 1 && run.beepedAt !== secLeft && run.idx < run.steps.length) { run.beepedAt = secLeft; beep(880, 0.1); }
+      if (!p.done) maybeLead(step, p);
       if (p.done) advance(false);
     }
     // Band reageerde niet op snelheidscommando: één keer opnieuw sturen.
     if (run.verify && now >= run.verify.at) {
       const v = run.verify; run.verify = null;
-      if (live.speed != null && v.from != null && Math.abs(live.speed - v.from) < 0.05 && Math.abs(live.speed - v.target) > 0.15 && !v.retried) {
+      // Alleen voor de snelheid die nu nog het doel is (niet na vooraf versnellen of een stapwissel).
+      if (run.target != null && Math.abs(v.target - run.target) < 0.01 && run.leadIdx !== run.idx
+        && live.speed != null && v.from != null && Math.abs(live.speed - v.from) < 0.05 && Math.abs(live.speed - v.target) > 0.15 && !v.retried) {
         log('Band reageerde niet op snelheid; opnieuw sturen.');
         tm.setSpeed(v.target).catch(() => {});
       }
@@ -2805,11 +2861,21 @@ function loadSettingsUI() {
   $('sOutdoor').value = String(settings.outdoorDelta).replace('.', ',');
   updateOutdoorUI(); updateAdjustUI();
   $('sStopEnd').checked = !!settings.stopAtEnd;
+  $('sLead').checked = settings.leadAccel !== false;
+  updateAccelInfo();
   $('sBeep').checked = !!settings.beep;
   $('sAcceptAll').checked = !!settings.acceptAll;
   $('sExtra').value = settings.extraServices || '';
   $('sIcuKey').value = icu.key || '';
   $('sIcuAthlete').value = icu.athlete || '';
+}
+
+function updateAccelInfo() {
+  const el = $('sAccelInfo');
+  if (!el) return;
+  el.textContent = settings.accelMeasured
+    ? `De band trekt op met ongeveer ${fmtNum(settings.accel)} km/u per seconde (gemeten). Bij een snellere stap stuurt de app de nieuwe snelheid zoveel eerder.`
+    : 'Hoe snel de band optrekt, meet de app tijdens je volgende training. Tot die tijd rekent hij met 1 km/u per seconde.';
 }
 
 function updateAdjustUI() {
@@ -2843,6 +2909,7 @@ function saveSettingsUI() {
   const od = num($('sOutdoor').value); if (od >= -3 && od <= 3) settings.outdoorDelta = Math.round(od * 10) / 10;
   updateOutdoorUI(); updateAdjustUI();
   settings.stopAtEnd = $('sStopEnd').checked;
+  settings.leadAccel = $('sLead').checked;
   settings.beep = $('sBeep').checked;
   settings.acceptAll = $('sAcceptAll').checked;
   settings.extraServices = $('sExtra').value.trim();
