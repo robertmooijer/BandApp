@@ -97,7 +97,7 @@ Zo wordt een workout omgezet:
 
 ## Pauze
 
-Bij **Pauze** blijft de band standaard op wandelsnelheid draaien (3,0 km/u) in plaats van helemaal te stoppen. Bij **Hervat** gaat hij terug naar de doelsnelheid. Je stelt dit in bij Instellingen → "Snelheid bij pauze". Met 0 stopt de band bij pauze, zoals voorheen. De rode **STOP**-knop staat op het tabblad Training altijd onderin in beeld en zet de band altijd stil. Na STOP controleert de app of de band echt afremt; zo niet, dan stuurt hij opnieuw (andere) stopcommando's en waarschuwt hij als de band blijft draaien.
+Bij **Pauze** blijft de band standaard op wandelsnelheid draaien (3,0 km/u) in plaats van helemaal te stoppen. Bij **Hervat** gaat hij terug naar de doelsnelheid. Je stelt dit in bij Instellingen → "Snelheid bij pauze". Met 0 stopt de band bij pauze, zoals voorheen. De rode **STOP**-knop staat op het tabblad Training altijd onderin in beeld en zet de band altijd stil. Na STOP controleert de app of de band echt afremt; zo niet, dan stuurt hij opnieuw (andere) stopcommando's en waarschuwt hij als de band blijft draaien. Sommige banden, waaronder de KingSmith X18, weigeren het FTMS-commando Stop ("Control not permitted") maar accepteren Pauze; de app schakelt dan direct over op Pauze en onthoudt dat voor de rest van de sessie. Dat geldt ook voor het stoppen aan het einde van een workout.
 
 ## Buitencorrectie
 

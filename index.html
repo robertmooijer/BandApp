@@ -1224,6 +1224,7 @@ class Treadmill {
     this.device = null; this.cp = null; this.connected = false; this.hasControl = false;
     this.range = { min: 1.0, max: 18, inc: 0.1 };
     this.queue = Promise.resolve(); this.pending = null; this.gen = 0;
+    this.stopNeedsPause = false; this.emergencyResp = null;
     this.onData = () => {}; this.onStatus = () => {}; this.onConnection = () => {}; this.log = () => {};
     this.rawLog = false;
     this._onDisc = this._onDisc.bind(this);
@@ -1326,6 +1327,7 @@ class Treadmill {
     if (this.rawLog || dv.getUint8(0) === 0x80) this.log(`cp ← ${hex(dv)}`);
     if (dv.getUint8(0) !== 0x80 || dv.byteLength < 3) return;
     const op = dv.getUint8(1), result = dv.getUint8(2);
+    if (op === OP.stopPause && this.emergencyResp) { this.emergencyResp(result); this.emergencyResp = null; }
     if (this.pending && this.pending.op === op) { this.pending.resolve({ op, result }); this.pending = null; }
   }
 
@@ -1380,7 +1382,17 @@ class Treadmill {
   }
 
   start() { return this._withControl([OP.start]); }
-  stop() { return this._withControl([OP.stopPause, 0x01]); }
+  /** Stop. Sommige banden (o.a. KingSmith) weigeren Stop (08 01) maar accepteren Pauze (08 02): dan pauze gebruiken. */
+  async stop() {
+    if (this.stopNeedsPause) return this._withControl([OP.stopPause, 0x02]);
+    const r = await this._withControl([OP.stopPause, 0x01]);
+    if (r.result != null && r.result !== 1) {
+      this.stopNeedsPause = true;
+      this.log(`Band weigert Stop (${RESULT[r.result] || r.result}); Pauze gebruiken om te stoppen.`);
+      return this._withControl([OP.stopPause, 0x02]);
+    }
+    return r;
+  }
   async pause() {
     const r = await this._withControl([OP.stopPause, 0x02]);
     if (r.result === 2 || r.result === 3 || r.result === 4) return this.stop();
@@ -1398,13 +1410,27 @@ class Treadmill {
     const write = bytes => Promise.race([this._write(bytes), sleep(1500).then(() => { throw new Error('schrijven duurt te lang'); })]);
     for (let i = 0; i < 6; i++) {
       try {
-        await write([OP.stopPause, 0x01]);
-        this.log('NOODSTOP verstuurd.');
+        if (this.stopNeedsPause) {
+          // Deze band weigert Stop: direct Pauze (remt af tot stilstand).
+          await write([OP.stopPause, 0x02]);
+          this.log('NOODSTOP verstuurd (pauze; deze band weigert stop).');
+        } else {
+          const resp = new Promise(res => { this.emergencyResp = res; setTimeout(() => res(null), 600); });
+          await write([OP.stopPause, 0x01]);
+          this.log('NOODSTOP verstuurd.');
+          const result = await resp;
+          this.emergencyResp = null;
+          if (result !== 1) {
+            if (result != null) this.stopNeedsPause = true;
+            this.log(`Band weigert Stop (${result == null ? 'geen antwoord' : RESULT[result] || result}); Pauze sturen.`);
+            await write([OP.stopPause, 0x02]);
+          }
+        }
         if (!this.hasControl) {
           await sleep(150);
           await write([OP.requestControl]);
           await sleep(150);
-          await write([OP.stopPause, 0x01]);
+          await write([OP.stopPause, this.stopNeedsPause ? 0x02 : 0x01]);
         }
         return true;
       } catch (e) {

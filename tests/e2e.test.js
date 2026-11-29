@@ -29,6 +29,8 @@ Object.defineProperty(navigator, 'bluetooth', { value: undefined, writable: true
   cp.writeValueWithResponse = async buf => { const b = Array.from(buf); log.push(b);
     setTimeout(() => {
       if (b[0] === 0x07) setTimeout(() => { if (!target) target = 1; }, 300);
+      // __stopRejected: KingSmith-gedrag (Stop 08 01 → "Control not permitted", Pauze 08 02 werkt)
+      if (window.__stopRejected && b[0] === 0x08 && b[1] === 0x01) { cp.emit([0x80, 0x08, 0x05, 0x01]); return; }
       if (b[0] === 0x08 && !(window.__ignoreStop > 0 && window.__ignoreStop--)) target = 0; // __ignoreStop: test voor een band die stop negeert
       if (b[0] === 0x02) target = (b[1] | b[2] << 8) / 100;
       cp.emit([0x80, b[0], 0x01]);
@@ -442,6 +444,64 @@ test('Training: STOP altijd in beeld, labels met eenheden, zonelabel', { timeout
   assert.equal(await page.textContent('#totDist + small.u'), 'km');
   await page.screenshot({ path: path.join(SHOTS, '6-training.png') });
   await page.click('#btnStop');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+/* ---------- Band die Stop weigert maar Pauze accepteert (KingSmith, log 29-11-2026) ---------- */
+
+const isPause = c => c[0] === 0x08 && c[1] === 0x02;
+
+test('KingSmith: STOP valt direct terug op Pauze en de band staat snel stil', { timeout: 60000 }, async () => {
+  const { page, context, errors } = await openApp({ 'lb.workouts': [SHORT], 'lb.settings': { beep: false } });
+  await page.addInitScript(() => { window.__stopRejected = true; });
+  await page.evaluate(() => { window.__stopRejected = true; });
+  await startRunning(page);
+  const t0 = Date.now();
+  await page.click('#btnStop');
+  await page.waitForFunction(() => live.speed === 0, null, { timeout: 8000 });
+  const secs = (Date.now() - t0) / 1000;
+  const cmds = await page.evaluate(() => window.__cmds);
+  const si = lastIdx(cmds, isStop), pi = lastIdx(cmds, isPause);
+  assert.ok(si >= 0 && pi > si, 'eerst stop, daarna pauze: ' + JSON.stringify(cmds.slice(-4)));
+  assert.match(await page.textContent('#log'), /Band weigert Stop .*Pauze sturen/);
+  assert.doesNotMatch(await page.textContent('#log'), /Band draait nog/, 'geen tweede ronde nodig');
+  assert.ok(secs < 6, `stil binnen 6 s (was ${secs.toFixed(1)} s)`);
+  // Tweede STOP in dezelfde sessie: meteen pauze, zonder eerst stop
+  await page.evaluate(() => { run.state = 'idle'; });
+  const before = (await page.evaluate(() => window.__cmds)).length;
+  await page.click('#btnStop');
+  await page.waitForFunction(n => window.__cmds.length > n, before);
+  assert.deepEqual((await page.evaluate(() => window.__cmds)).slice(before)[0], [0x08, 0x02]);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('KingSmith: einde workout stopt de band via Pauze', { timeout: 90000 }, async () => {
+  const { page, context, errors } = await openApp({ 'lb.workouts': [SHORT], 'lb.settings': { beep: false, stopAtEnd: true } });
+  await page.evaluate(() => { window.__stopRejected = true; });
+  await connectAndSelect(page);
+  await page.click('#btnStart');
+  await page.waitForFunction(() => document.getElementById('stepLabel').textContent.startsWith('Klaar'), null, { timeout: 60000 });
+  await page.waitForFunction(() => live.speed === 0, null, { timeout: 10000 });
+  const cmds = await page.evaluate(() => window.__cmds);
+  assert.deepEqual(cmds.slice(-2), [[0x08, 0x01], [0x08, 0x02]]);
+  assert.match(await page.textContent('#log'), /Band weigert Stop .*Pauze gebruiken/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('KingSmith: Diagnose-knop Stop gebruikt ook Pauze als Stop geweigerd wordt', { timeout: 60000 }, async () => {
+  const { page, context, errors } = await openApp();
+  await page.evaluate(() => { window.__stopRejected = true; });
+  await page.click('#btnConnect');
+  await page.waitForSelector('#conn.on');
+  await page.click('nav.tabs button[data-tab=diag]');
+  await page.click('#dStart');
+  await page.click('#dSpeed');
+  await page.waitForFunction(() => live.speed >= 4.9);
+  await page.click('#dStop');
+  await page.waitForFunction(() => live.speed === 0, null, { timeout: 8000 });
   assert.deepEqual(errors, []);
   await context.close();
 });
