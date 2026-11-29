@@ -555,3 +555,44 @@ test('eigen tempo: min/km invoeren zet de band op de omgerekende km/u', { timeou
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+/* ---------- Mini-profiel en voortgangsring op Training ---------- */
+
+test('Training: mini-profiel met huidige stap en positielijn, ring in zonekleur', { timeout: 60000 }, async () => {
+  const ZONED = { name: 'Zones', steps: [
+    { label: 'Inlopen', duration: '0:06', zone: 'Rustig' },
+    { repeat: 3, steps: [{ label: 'Werk', duration: '1:00', zone: 'VO2max' }, { label: 'Herstel', duration: '0:40', zone: 'Rustig' }] },
+    { label: 'Uitlopen', duration: '2:00', zone: 'Rustig' },
+  ] };
+  const { page, context, errors } = await openApp({ 'lb.workouts': [ZONED], 'lb.settings': { beep: false } });
+  // Vooraf: profiel van de gekozen workout, zonder positielijn
+  await page.click('#btnConnect');
+  await page.waitForSelector('#conn.on');
+  const idx = await page.$$eval('#selWorkout option', os => os.findIndex(o => o.textContent === 'Zones'));
+  await page.selectOption('#selWorkout', String(idx));
+  assert.equal(await page.isVisible('#miniCard'), true);
+  assert.equal(await page.$$eval('#miniChart .mbar', b => b.length), 1 + 3 * 2 + 1);
+  assert.equal(await page.isVisible('#miniMark'), false);
+  assert.equal(await page.textContent('#miniName'), 'Zones');
+  // Tijdens de training: stap 1 is huidig, daarna stap 2 (Werk, VO2max)
+  await page.click('#btnStart');
+  await page.waitForFunction(() => run.state === 'running');
+  await page.waitForFunction(() => document.querySelector('#miniChart .mbar.cur') && document.querySelector('#miniChart .mbar.cur').dataset.i === '1', null, { timeout: 20000 });
+  assert.equal(await page.$$eval('#miniChart .mbar.done', b => b.length), 1);
+  assert.equal(await page.isVisible('#miniMark'), true);
+  const left = await page.$eval('#miniMark', el => parseFloat(el.style.left));
+  assert.ok(left > 1 && left < 20, 'positielijn na de eerste stap: ' + left);
+  assert.match(await page.textContent('#miniTime'), /^\d+:\d\d \/ 7:06$/); // 6 s + 3 × (60 + 40) s + 120 s
+  assert.equal(await page.textContent('#stepZone'), 'Zone VO2max');
+  assert.equal(await page.textContent('#ringSub'), 'resterend');
+  await page.waitForTimeout(700); // kleurovergang van de ring (0,4 s)
+  const ring =await page.$eval('#stepRing', el => ({ off: parseFloat(el.style.strokeDashoffset), stroke: getComputedStyle(el).stroke }));
+  assert.ok(ring.off > 400 && ring.off <= 540.4, 'ring net begonnen: ' + ring.off);
+  assert.match(ring.stroke, /251, 113, 133|#fb7185/i, 'ring in VO2max-kleur');
+  await page.waitForTimeout(3000);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: path.join(SHOTS, '8-training-aurora.png'), fullPage: true });
+  await page.click('#btnStop');
+  assert.deepEqual(errors, []);
+  await context.close();
+});

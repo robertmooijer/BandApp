@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0e1116">
+<meta name="theme-color" content="#0a0f22">
 <title>Loopband</title>
 <style>
   :root {
@@ -152,64 +152,109 @@
   .modal p { margin: 0 0 6px; font-size: 16px; }
   .check.inline { margin: 4px 0; }
 
-  /* ---------- Uiterlijk ---------- */
-  :root { --accent2: #36c5f0; --grad: linear-gradient(135deg, #4cc38a 0%, #36c5f0 100%); --zc: #8b95a3;
-    --cardbg: linear-gradient(180deg, #1b2029 0%, #151920 100%); }
-  body { background: radial-gradient(900px 420px at 50% -160px, rgba(54,197,240,.16), transparent 70%), var(--bg); min-height: 100vh;
-    padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
-  .brand { font-size: 22px; letter-spacing: -.01em; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .pill.on { box-shadow: 0 0 14px rgba(76,195,138,.35); }
+  /* ---------- Thema: Aurora ---------- */
+  :root {
+    --bg: #0a0f22; --card: rgba(255,255,255,.06); --line: rgba(255,255,255,.14); --text: #eef2ff; --muted: #b4bdd6;
+    --accent: #5eead4; --violet: #a78bfa; --blue: #7dd3fc; --warn: #fbbf24; --stop: #f43f5e;
+    --grad: linear-gradient(135deg, #5eead4 0%, #a78bfa 100%); --zc: #94a3b8; --solid: #141a33;
+  }
+  html, body { background: var(--bg); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
+  body { min-height: 100vh; padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); position: relative; }
+  body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(420px 320px at 85% -40px, rgba(76,58,190,.55) 0%, rgba(76,58,190,0) 70%),
+                radial-gradient(380px 300px at -60px 380px, rgba(14,116,144,.45) 0%, rgba(14,116,144,0) 70%), var(--bg); }
+  .brand { font-size: 22px; font-weight: 800; letter-spacing: -.01em; }
+  .pill { background: var(--card); border-color: var(--line); color: var(--muted); font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+  .pill::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #64748b; }
+  .pill.on { color: var(--text); border-color: var(--line); }
+  .pill.on::before { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .pill.busy::before { background: var(--warn); }
   nav.tabs { margin: 0 12px 10px; padding: 4px; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
-  nav.tabs button { border-bottom: 0; border-radius: 10px; min-height: 40px; font-weight: 600; transition: background .2s, color .2s; }
-  nav.tabs button.active { color: var(--text); background: linear-gradient(135deg, rgba(76,195,138,.24), rgba(54,197,240,.24));
-    box-shadow: inset 0 0 0 1px rgba(76,195,138,.45); }
-  .card, .witem, .choice, .block { background: var(--cardbg); box-shadow: 0 8px 24px rgba(0,0,0,.22); }
-  .block.repeat { background: linear-gradient(180deg, #171a24 0%, #12151c 100%); }
-  .k { font-weight: 600; }
-  small.u { font-size: 14px; font-weight: 600; color: var(--muted); margin-left: 5px; -webkit-text-fill-color: var(--muted); }
-  .hero { position: relative; overflow: hidden; border-color: transparent;
-    box-shadow: inset 0 0 0 1px var(--zc), 0 12px 32px rgba(0,0,0,.35); transition: box-shadow .4s; }
-  .hero::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--zc); transition: background .4s; }
-  .hero::after { content: ''; position: absolute; right: -90px; top: -110px; width: 280px; height: 280px; border-radius: 50%;
-    background: radial-gradient(circle, var(--zc) 0%, transparent 68%); opacity: .2; pointer-events: none; transition: background .4s; }
+  nav.tabs button { border-bottom: 0; border-radius: 10px; min-height: 40px; font-weight: 600; color: var(--muted); transition: background .2s, color .2s; }
+  nav.tabs button.active { color: var(--bg); background: var(--grad); }
+  .card, .witem, .choice, .block { background: var(--card); border-color: var(--line); border-radius: 20px; box-shadow: none; }
+  .block { border-radius: 16px; }
+  .block.repeat { background: rgba(255,255,255,.035); }
+  .k { font-weight: 600; letter-spacing: .02em; text-transform: none; font-size: 12px; }
+  .v { font-weight: 800; letter-spacing: -.01em; }
+  small.u { font-size: 13px; font-weight: 600; color: var(--muted); margin-left: 4px; }
+  select, input, textarea { background-color: var(--card); border-color: var(--line); border-radius: 12px; }
+  select option { background: var(--solid); color: var(--text); }
+  textarea { background: rgba(0,0,0,.25); }
+  .btn { background: rgba(255,255,255,.07); border-color: var(--line); border-radius: 16px; transition: transform .08s, opacity .2s; }
+  .btn.go { background: var(--grad); border-color: transparent; color: var(--bg); }
+  .btn.pause { background: var(--warn); border-color: transparent; color: #2a1d00; }
+  .btn.danger { color: #fda4af; }
+  .banner { border-radius: 14px; }
+  /* Training */
+  .mini { padding: 10px 12px; margin: 8px 0 4px; border-radius: 16px; }
+  .minihead { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; margin-bottom: 6px; }
+  .minihead span:first-child { font-weight: 700; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .minihead span:last-child { color: var(--muted); flex: none; }
+  .minichart { position: relative; height: 46px; }
+  .mbar { position: absolute; bottom: 0; background: rgba(255,255,255,.14); border-radius: 2px 2px 0 0; box-shadow: inset -2px 0 0 rgba(10,15,34,.9); }
+  .mbar.done { background: rgba(94,234,212,.35); }
+  .mbar.cur { background: var(--accent); box-shadow: 0 0 10px rgba(94,234,212,.6), inset -2px 0 0 rgba(10,15,34,.9); }
+  .mmark { position: absolute; top: -4px; bottom: -2px; width: 2px; margin-left: -1px; background: #fff; border-radius: 1px; transition: left .25s linear; }
+  .hero { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 16px 16px; }
+  .hero::after { content: ''; position: absolute; left: 50%; top: 40px; width: 300px; height: 300px; margin-left: -150px; border-radius: 50%;
+    background: radial-gradient(circle, var(--zc) 0%, transparent 65%); opacity: .16; pointer-events: none; transition: background .4s; }
   .hero > * { position: relative; z-index: 1; }
-  .herohead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .zchip { flex: none; font-size: 12px; font-weight: 800; letter-spacing: .02em; padding: 4px 10px; border-radius: 999px; background: var(--zc); color: #0b0d10; }
-  .big { background: linear-gradient(180deg, #ffffff 30%, #aab6c4 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .tile { background: rgba(255,255,255,.03); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
-  .grid2 .v { font-size: 30px; }
-  .bar { background: #222833; }
-  .bar > div { background: var(--grad); box-shadow: 0 0 10px rgba(54,197,240,.45); }
-  .bar.thin > div { background: linear-gradient(90deg, var(--blue), #9b7bf5); box-shadow: none; }
-  .btn { transition: transform .08s, box-shadow .2s, opacity .2s; }
-  .btn.go { background: var(--grad); border-color: transparent; color: #03140c; box-shadow: 0 6px 20px rgba(76,195,138,.32); }
-  .btn.pause { box-shadow: 0 6px 20px rgba(242,184,75,.3); }
+  .herohead { align-self: stretch; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .steplabel { font-size: 16px; font-weight: 700; }
+  .zchip { flex: none; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: var(--zc); color: #160812; }
+  .ring { position: relative; width: 200px; height: 200px; }
+  .ring svg { display: block; width: 200px; height: 200px; }
+  .ringbg { fill: none; stroke: rgba(255,255,255,.1); stroke-width: 12; }
+  .ringfg { fill: none; stroke: var(--zc); stroke-width: 12; stroke-linecap: round; stroke-dasharray: 540.35; stroke-dashoffset: 540.35;
+    transform: rotate(-90deg); transform-origin: 100px 100px; transition: stroke-dashoffset .25s linear, stroke .4s; }
+  .ringtxt { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .ring .big { font-size: 60px; font-weight: 800; letter-spacing: -.03em; line-height: 1; margin: 0; }
+  .ring .big.s { font-size: 48px; }
+  .ring .big.xs { font-size: 38px; }
+  .ringsub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .hero .grid2 { align-self: stretch; margin-top: 0; }
+  .tile { background: rgba(10,15,34,.55); border-radius: 14px; padding: 10px 12px; }
+  .grid2 .v { font-size: 28px; }
+  #aPace { color: var(--accent); }
+  .grid3 { padding: 12px 14px; }
+  .grid3 .v.sm { font-size: 20px; }
   .btn.adj { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; padding: 8px 6px; }
-  .btn.adj .sym { font-size: 28px; font-weight: 700; }
+  .btn.adj .sym { font-size: 26px; font-weight: 700; }
   .btn.adj small { font-size: 11px; font-weight: 600; color: var(--muted); }
+  .controls .btn.go, .controls .btn.pause { font-size: 19px; font-weight: 800; }
   .paceset { display: flex; gap: 8px; align-items: center; margin: 0 0 10px; }
-  .paceset input { flex: 1; min-width: 0; min-height: 48px; font-size: 18px; font-weight: 600; }
+  .paceset input { flex: 1; min-width: 0; min-height: 48px; font-size: 18px; font-weight: 700; }
   .paceset .btn { min-height: 48px; padding: 0 18px; }
   .stopbar { position: sticky; bottom: 0; z-index: 6; padding: 12px 0 calc(env(safe-area-inset-bottom) + 10px);
-    background: linear-gradient(rgba(14,17,22,0), var(--bg) 38%); }
-  .btn.stop { margin-top: 0; background: linear-gradient(135deg, #ff5a5f 0%, #c81e3a 100%); border-color: transparent;
-    box-shadow: 0 8px 28px rgba(229,72,77,.5); text-shadow: 0 1px 2px rgba(0,0,0,.3); }
+    background: linear-gradient(rgba(10,15,34,0), var(--bg) 38%); }
+  .btn.stop { margin-top: 0; background: var(--stop); border-color: transparent; border-radius: 18px; font-size: 24px; font-weight: 800; letter-spacing: .14em; }
   .toggle { position: relative; display: flex; align-items: center; gap: 12px; min-height: 44px; margin: 6px 0 8px; font-size: 15px; font-weight: 600; }
   .toggle input { position: absolute; left: 0; top: 50%; width: 50px; height: 30px; margin: -15px 0 0; opacity: 0; }
-  .toggle .track { flex: none; position: relative; width: 50px; height: 30px; border-radius: 999px; background: var(--line); transition: background .2s; }
+  .toggle .track { flex: none; position: relative; width: 50px; height: 30px; border-radius: 999px; background: rgba(255,255,255,.14); transition: background .2s; }
   .toggle .knob { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff;
     box-shadow: 0 2px 6px rgba(0,0,0,.4); transition: transform .2s; }
   .toggle input:checked + .track { background: var(--grad); }
   .toggle input:checked + .track .knob { transform: translateX(20px); }
   .toggle input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* Meldingen en dialoog */
   .toast { top: calc(env(safe-area-inset-top) + 10px); bottom: auto; pointer-events: none; border: 1px solid var(--line);
-    background: rgba(38,44,54,.94); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+    background: rgba(20,26,51,.94); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-radius: 14px; }
   .toast .toastbtn { pointer-events: auto; }
-  .seg button.on { background: linear-gradient(135deg, rgba(76,195,138,.25), rgba(54,197,240,.25)); }
-  .seg.zones button.on { background: var(--zc); }
+  .modal .sheet { background: var(--solid); border-radius: 20px; }
+  /* Builder en lijsten */
+  .seg { border-color: var(--line); border-radius: 12px; }
+  .seg button { background: transparent; border-left-color: var(--line); color: var(--muted); }
+  .seg button.on { background: var(--grad); color: var(--bg); }
+  .seg.zones button.on { background: var(--zc); color: #160812; }
+  .edfoot { background: linear-gradient(rgba(10,15,34,0), var(--bg) 40%); }
+  .pchart { background: rgba(0,0,0,.25); }
+  .profile { border-radius: 16px; }
+  .tag { border-color: var(--line); }
+  pre.log { background: rgba(0,0,0,.35); border-color: var(--line); }
   button, select, input, textarea { font-family: inherit; }
-  select { -webkit-appearance: none; appearance: none; padding-right: 36px; background-color: var(--card);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%238b95a3' stroke-width='2'/%3E%3C/svg%3E");
+  select { -webkit-appearance: none; appearance: none; padding-right: 36px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23b4bdd6' stroke-width='2'/%3E%3C/svg%3E");
     background-repeat: no-repeat; background-position: right 14px center; }
 </style>
 </head>
@@ -233,13 +278,22 @@
   <!-- TRAINING -->
   <section id="tab-train" class="tab active">
     <div class="row"><select id="selWorkout" aria-label="Workout"></select></div>
+    <div class="card mini hidden" id="miniCard">
+      <div class="minihead"><span id="miniName"></span><span class="num" id="miniTime"></span></div>
+      <div class="minichart" id="miniChart" role="img" aria-label="Workoutprofiel met huidige positie"></div>
+    </div>
     <div id="wSummary" class="muted"></div>
     <label class="toggle"><input id="tOutdoor" type="checkbox"><span class="track"><span class="knob"></span></span><span id="tOutdoorLbl">Buitencorrectie</span></label>
 
     <div class="card hero" id="stepCard">
       <div class="herohead"><div class="steplabel" id="stepLabel">Klaar om te starten</div><span class="zchip hidden" id="stepZone"></span></div>
-      <div class="big num" id="stepRemain">0:00</div>
-      <div class="bar"><div id="stepBar"></div></div>
+      <div class="ring">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <circle class="ringbg" cx="100" cy="100" r="86"></circle>
+          <circle class="ringfg" id="stepRing" cx="100" cy="100" r="86"></circle>
+        </svg>
+        <div class="ringtxt"><div class="big num" id="stepRemain">0:00</div><div class="ringsub" id="ringSub">resterend</div></div>
+      </div>
       <div class="grid2">
         <div class="tile"><div class="k">Doeltempo</div><div class="v num"><span id="tPace">–</span><small class="u">min/km</small></div><div class="s num" id="tSpeed">–</div></div>
         <div class="tile"><div class="k">Band nu</div><div class="v num"><span id="aPace">–</span><small class="u">min/km</small></div><div class="s num" id="aSpeed">–</div></div>
@@ -251,7 +305,6 @@
       <div><div class="k">Afstand</div><div class="v sm num"><span id="totDist">0,00</span><small class="u">km</small></div></div>
       <div><div class="k">Stap</div><div class="v sm num" id="stepNo">–</div></div>
     </div>
-    <div class="bar thin"><div id="totBar"></div></div>
     <div class="next muted" id="nextStep"></div>
 
     <div class="controls">
@@ -676,9 +729,9 @@ function describeError(e) {
 
 /* ======================= Builder & sjablonen (pure functies) ======================= */
 
-const ZONE_COLORS = { Rustig: '#5b9cf5', AeT: '#4cc38a', CS: '#f2b84b', VO2max: '#e5484d' };
-const FREE_COLOR = '#8b95a3';
-const REPEAT_COLOR = '#b48cf2';
+const ZONE_COLORS = { Rustig: '#60a5fa', AeT: '#34d399', CS: '#fbbf24', VO2max: '#fb7185' };
+const FREE_COLOR = '#94a3b8';
+const REPEAT_COLOR = '#a78bfa';
 
 const round1 = x => Math.round(x * 10) / 10;
 const round2 = x => Math.round(x * 100) / 100;
@@ -898,13 +951,13 @@ function profileSegments(state, zones, range) {
 function profileFromSteps(steps, zones, range) {
   const segs = [];
   let t = 0;
-  for (const f of steps) {
+  steps.forEach((f, i) => {
     let kmh;
-    try { kmh = resolveSpeed(f.spec, zones, range); } catch (e) { continue; }
+    try { kmh = resolveSpeed(f.spec, zones, range); } catch (e) { return; }
     const dur = f.durationS || f.distanceM / (kmh / 3.6);
-    segs.push({ path: null, t0: t, t1: t + dur, kmh, zone: f.spec.zone || null });
+    segs.push({ path: null, i, t0: t, t1: t + dur, kmh, zone: f.spec.zone || null });
     t += dur;
-  }
+  });
   return { segs, total: t };
 }
 
@@ -1781,6 +1834,69 @@ function tick() {
 
 /* ---------- Rendering ---------- */
 
+const RING_C = 2 * Math.PI * 86;
+/** Voortgang van de stap in de ring (0–1). */
+function setStepProgress(frac) {
+  $('stepRing').style.strokeDashoffset = (RING_C * (1 - Math.max(0, Math.min(1, frac)))).toFixed(1);
+}
+/** Grote tekst in de ring; kleiner bij lange teksten zodat hij past. */
+function setRemain(text, sub) {
+  const el = $('stepRemain');
+  el.textContent = text;
+  el.className = 'big num' + (text.length > 6 ? ' xs' : text.length > 4 ? ' s' : '');
+  $('ringSub').textContent = sub;
+}
+
+/* Mini-profiel van de hele workout bovenaan Training (afgerond gedimd, huidige stap licht op, witte positielijn). */
+let mini = { key: '', segs: [], total: 0, cur: null };
+function renderMini() {
+  const st = run.state;
+  let steps = null, name = '';
+  if (st === 'idle') {
+    const sel = allWorkouts()[+$('selWorkout').value];
+    if (sel) { name = sel.w.name; try { steps = flattenWorkout(sel.w); } catch (e) { steps = null; } }
+  } else { steps = run.steps; name = run.workout ? run.workout.name : ''; }
+  const card = $('miniCard');
+  if (!steps || !steps.length) { card.classList.add('hidden'); mini.key = ''; return; }
+  card.classList.remove('hidden');
+  const key = `${st === 'idle'}|${name}|${steps.length}|${JSON.stringify(settings.zones)}`;
+  if (key !== mini.key) {
+    const prof = profileFromSteps(steps, settings.zones, range());
+    mini = { key, segs: prof.segs, total: prof.total, cur: null };
+    $('miniName').textContent = name;
+    if (!prof.segs.length) { $('miniChart').innerHTML = ''; }
+    else {
+      const speeds = prof.segs.map(x => x.kmh);
+      const lo = Math.max(0, Math.min(...speeds) - 2), hi = Math.max(...speeds) + 0.5;
+      $('miniChart').innerHTML = prof.segs.map(x => {
+        const left = x.t0 / prof.total * 100, width = Math.max((x.t1 - x.t0) / prof.total * 100, 0.4);
+        const h = Math.max(12, (x.kmh - lo) / (hi - lo) * 100);
+        return `<div class="mbar" data-i="${x.i}" style="left:${left.toFixed(3)}%;width:${width.toFixed(3)}%;height:${h.toFixed(1)}%"></div>`;
+      }).join('') + '<div class="mmark" id="miniMark"></div>';
+    }
+  }
+  if (!mini.segs.length) return;
+  let pos = 0, cur = -1;
+  if (st === 'finished') { pos = mini.total; cur = steps.length; }
+  else if (st !== 'idle') {
+    cur = run.idx;
+    const seg = mini.segs.find(x => x.i === run.idx), step = currentStep();
+    if (seg && step) pos = seg.t0 + stepProgress(step).frac * (seg.t1 - seg.t0);
+  }
+  if (cur !== mini.cur) {
+    mini.cur = cur;
+    $('miniChart').querySelectorAll('.mbar').forEach(b => {
+      const i = +b.dataset.i;
+      b.classList.toggle('done', i < cur);
+      b.classList.toggle('cur', i === cur);
+    });
+  }
+  const mark = $('miniMark');
+  mark.classList.toggle('hidden', st === 'idle');
+  mark.style.left = (pos / mini.total * 100).toFixed(2) + '%';
+  $('miniTime').textContent = st === 'idle' ? `±${fmtTime(mini.total)}` : `${fmtTime(run.elapsedMs / 1000)} / ${fmtTime(mini.total)}`;
+}
+
 /** Tempo met eenheid; de eenheid verdwijnt bij '–'. */
 function setPace(id, text) {
   const el = $(id);
@@ -1807,15 +1923,15 @@ function render() {
   if (st === 'idle') {
     $('stepLabel').textContent = 'Klaar om te starten';
     const first = (() => { try { return flattenWorkout(allWorkouts()[+$('selWorkout').value].w)[0]; } catch (e) { return null; } })();
-    $('stepRemain').textContent = first ? (first.durationS ? fmtTime(first.durationS) : `${first.distanceM} m`) : '0:00';
-    $('stepBar').style.width = '0%';
+    setRemain(first ? (first.durationS ? fmtTime(first.durationS) : `${first.distanceM} m`) : '0:00', 'eerste stap');
+    setStepProgress(0);
     if (first) { const k = clampSpeed(resolveSpeed(first.spec, settings.zones, R) + outdoorOffset(), R); setPace('tPace', fmtPace(k)); $('tSpeed').textContent = fmtSpeed(k); }
     else { setPace('tPace', '–'); $('tSpeed').textContent = '–'; }
     showZone(first);
   } else if (st === 'finished') {
     $('stepLabel').textContent = run.pauseReason === 'Gestopt' ? 'Gestopt' : 'Klaar 🎉';
-    $('stepRemain').textContent = fmtTime(run.elapsedMs / 1000);
-    $('stepBar').style.width = '100%';
+    setRemain(fmtTime(run.elapsedMs / 1000), 'totale tijd');
+    setStepProgress(1);
     setPace('tPace', '–'); $('tSpeed').textContent = '–';
     showZone(null);
   } else if (step) {
@@ -1825,8 +1941,8 @@ function render() {
     if (st === 'starting') lbl = 'Band start…';
     else if (st === 'paused') lbl = `Gepauzeerd${run.pauseReason ? ' – ' + run.pauseReason : ''}`;
     $('stepLabel').textContent = lbl;
-    $('stepRemain').textContent = p.label;
-    $('stepBar').style.width = (p.frac * 100).toFixed(1) + '%';
+    setRemain(p.label, step.durationS ? 'resterend' : 'nog te gaan');
+    setStepProgress(p.frac);
     const k = stepTarget(step);
     setPace('tPace', fmtPace(k));
     $('tSpeed').textContent = fmtSpeed(k) + (run.manual ? ` (${run.manual > 0 ? '+' : ''}${run.manual.toFixed(1).replace('.', ',')})` : '');
@@ -1841,12 +1957,7 @@ function render() {
   $('totTime').textContent = fmtTime(run.elapsedMs / 1000);
   $('totDist').textContent = fmtKm(run.distM);
   $('stepNo').textContent = run.steps.length && st !== 'idle' ? `${Math.min(run.idx + 1, run.steps.length)}/${run.steps.length}` : '–';
-  if (run.steps.length && st !== 'idle') {
-    try {
-      const est = estimateWorkout(run.steps, settings.zones, R).seconds;
-      $('totBar').style.width = Math.min(100, run.elapsedMs / 10 / est).toFixed(1) + '%';
-    } catch (e) { /* */ }
-  } else $('totBar').style.width = '0%';
+  renderMini();
 
   // Volgende
   const nxt = (st === 'running' || st === 'paused' || st === 'starting') ? run.steps[run.idx + 1] : null;

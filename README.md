@@ -11,6 +11,14 @@ Webapp (één `index.html`, geen build-stap) die een KingSmith X218 aanstuurt vi
 
 Tip: via het deelmenu van Bluefy kun je de pagina als favoriet opslaan.
 
+## Training
+
+- Bovenaan staat een **mini-profiel** van de hele workout. Afgeronde stappen zijn gedimd, de huidige stap licht op, en een witte lijn loopt mee op je positie. Rechtsboven staat de verstreken en de totale tijd.
+- De resterende tijd (of afstand) van de stap staat in een **ring** in de kleur van de zone. Op het label rechtsboven staat de zone, of "Vrij tempo" of "Vaste snelheid".
+- **− / +** passen de snelheid aan met de stapgrootte uit Instellingen.
+- Bij **Eigen tempo** typ je een tempo in min/km, bijvoorbeeld `5:30` of `530`. De app rekent dat om naar km/u en stuurt het naar de band. Net als − / + geldt het tot de volgende stap.
+- **STOP** staat altijd onderin in beeld.
+
 ## Workouts maken
 
 Op het tabblad **Workouts** staan alle workouts, zowel de standaardworkouts als je eigen. Per workout zie je de geschatte tijd, de afstand en het aantal stappen.
