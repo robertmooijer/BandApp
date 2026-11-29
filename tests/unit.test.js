@@ -202,7 +202,7 @@ test('Intervals.icu: event met resolve=true → workout', () => {
   assert.deepEqual(w.steps[12], { label: 'Uitlopen', duration: '5:00', zone: 'Rustig' }); // alleen HR-doel
   assert.deepEqual(w.steps[13], { duration: '5:00', pace: '6:40' }); // tot lap-knop
   assert.equal(warnings.length, 3);
-  assert.match(warnings[0], /1 van de 6 stappen heeft geen tempo-doel/);
+  assert.match(warnings[0], /1 van de 6 stappen: alleen een hartslagdoel/); // uitlopen met %lthr 70 → Rustig
   app.flattenWorkout(w);
   // Opent in de builder (één niveau nesting)
   app.workoutToState(w);
@@ -221,4 +221,46 @@ test('Bluetooth-hulpfuncties: uuid16 en describeError', () => {
   assert.equal(app.describeError('Bluetooth uit'), 'string: Bluetooth uit');
   assert.equal(app.describeError(undefined), 'onbekende fout (leeg)');
   assert.equal(app.describeError({ reason: 'x' }), '{"reason":"x"}');
+});
+
+test('omrekening min/km ↔ km/u (wat naar de band gaat)', () => {
+  const band = { min: 1, max: 25, inc: 0.1 }; // de band werkt in stappen van 0,1 km/u
+  const exact = { min: 0.1, max: 40, inc: 0.001 };
+  const cases = [['6:00', 10.0], ['5:30', 10.9], ['5:00', 12.0], ['4:30', 13.3], ['4:00', 15.0], ['3:32', 17.0], ['3:00', 20.0]];
+  for (const [pace, kmh] of cases) {
+    assert.equal(app.resolveSpeed({ pace }, ZONES, band), kmh, pace);
+    // exact: km/u = 3600 / seconden per km
+    const [m, s] = pace.split(':').map(Number);
+    assert.ok(Math.abs(app.resolveSpeed({ pace }, ZONES, exact) - 3600 / (m * 60 + s)) < 0.006, pace + ' exact'); // clampSpeed rondt af op 0,01 km/u
+  }
+});
+
+test('Intervals.icu: tempo als % van drempeltempo, zones, hartslag en vermogen', () => {
+  const ev = steps => ({ name: 'T', workout_doc: { steps } });
+  // % pace met threshold_pace van Intervals.icu (4:00/km = 4,1667 m/s); 90% → 3,75 m/s → 4:27/km
+  let r = app.icuToWorkout({ name: 'T', workout_doc: { threshold_pace: 1000 / 240, steps: [{ duration: 600, pace: { units: '%pace', value: 90 } }] } }, ZONES);
+  assert.deepEqual(j(r.workout.steps[0]), { duration: '10:00', pace: '4:27' });
+  assert.equal(r.warnings.length, 0);
+  // % pace zonder threshold_pace → CS-tempo uit de app (standaard 4:00) als drempel; bereik → midden
+  r = app.icuToWorkout(ev([{ duration: 300, pace: { units: '%pace', start: 98, end: 102 } }]), ZONES);
+  assert.deepEqual(j(r.workout.steps[0]), { duration: '5:00', pace: '4:00' });
+  assert.match(r.warnings[0], /CS-tempo uit de app \(4:00 min\/km\)/);
+  // ander CS-tempo in de instellingen
+  r = app.icuToWorkout(ev([{ duration: 300, pace: { units: '%pace', value: 100 } }]), Object.assign({}, ZONES, { CS: '4:20' }));
+  assert.equal(r.workout.steps[0].pace, '4:20');
+  // tempozone, hartslag en vermogen → app-zone
+  r = app.icuToWorkout(ev([
+    { duration: 60, pace: { units: 'pace_zone', value: 2 } },
+    { duration: 60, hr: { units: '%lthr', value: 95 } },
+    { duration: 60, hr: { units: 'hr_zone', value: 3 } },
+    { duration: 60, power: { units: '%ftp', value: 110 } },
+  ]), ZONES);
+  assert.deepEqual(j(r.workout.steps.map(s => s.zone)), ['Rustig', 'CS', 'AeT', 'VO2max']);
+  assert.equal(r.warnings.length, 3);
+  // absoluut tempo in s/km
+  r = app.icuToWorkout(ev([{ duration: 60, pace: { units: 'secs/km', value: 285 } }]), ZONES);
+  assert.equal(r.workout.steps[0].pace, '4:45');
+  // _pace gaat altijd voor
+  r = app.icuToWorkout(ev([{ duration: 60, pace: { units: '%pace', value: 50 }, _pace: { value: 4 } }]), ZONES);
+  assert.equal(r.workout.steps[0].pace, '4:10');
 });

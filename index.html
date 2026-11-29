@@ -1203,12 +1203,68 @@ function icuTargetMs(t) {
   return null;
 }
 
+/** Midden van een Intervals.icu-target ({value} of {start,end}); null als onbekend. */
+function icuMid(t) {
+  if (!t || typeof t !== 'object') return null;
+  const v = Number(t.value), a = Number(t.start), b = Number(t.end);
+  if (a > 0 && b > 0) return (a + b) / 2;
+  return v > 0 ? v : null;
+}
+const zoneFromNumber = n => (n <= 2 ? 'Rustig' : n <= 3 ? 'AeT' : n <= 4 ? 'CS' : 'VO2max');
+
+/**
+ * Doel van één Intervals.icu-stap, in volgorde van betrouwbaarheid:
+ *  1. `_pace` (door Intervals.icu omgerekend, m/s)
+ *  2. `pace` als % van drempeltempo → met threshold_pace van Intervals.icu, anders met het CS-tempo uit de app
+ *  3. `pace` absoluut (s/km, s/mijl, m/s)
+ *  4. tempozone, hartslag of vermogen → een passende app-zone (schatting)
+ * Geeft { ms: {start,end}, src } of { zone, src } of null.
+ */
+function icuStepTarget(st, doc, zones) {
+  const ms = icuTargetMs(st._pace);
+  if (ms) return { ms, src: 'resolved' };
+  const p = st.pace, units = p && p.units ? String(p.units).toLowerCase() : '';
+  if (p && typeof p === 'object') {
+    const range = (f) => {
+      const a = Number(p.start), b = Number(p.end), v = Number(p.value);
+      return a > 0 && b > 0 ? { start: f(a), end: f(b) } : v > 0 ? { start: f(v), end: f(v) } : null;
+    };
+    if (units.includes('%') || units.includes('percent')) {
+      const thrIcu = Number(doc.threshold_pace) > 0 ? Number(doc.threshold_pace) : null;
+      const csKmh = baseKmh({ zone: 'CS' }, zones);
+      const thr = thrIcu || (csKmh ? csKmh / 3.6 : null);
+      const r = thr ? range(pct => thr * pct / 100) : null;
+      if (r) return { ms: r, src: thrIcu ? 'pct' : 'pctCs' };
+    } else if (units.includes('zone')) {
+      const z = icuMid(p);
+      if (z) return { zone: zoneFromNumber(Math.round(z)), src: 'paceZone' };
+    } else if (units.includes('km') || units.includes('mi') || units.includes('m/s') || units.includes('mps')) {
+      const per = units.includes('mi') ? 1609.344 : 1000;
+      const r = units.includes('m/s') || units.includes('mps') ? range(v => v) : range(v => (v > 30 ? per / v : per / (v * 60)));
+      if (r) return { ms: r, src: 'abs' };
+    }
+  }
+  const hr = st.hr, hu = hr && hr.units ? String(hr.units).toLowerCase() : '';
+  const hv = icuMid(hr);
+  if (hv) {
+    if (hu.includes('zone')) return { zone: zoneFromNumber(Math.round(hv)), src: 'hr' };
+    if (hu.includes('lthr')) return { zone: hv < 85 ? 'Rustig' : hv < 92 ? 'AeT' : hv <= 100 ? 'CS' : 'VO2max', src: 'hr' };
+    if (hu.includes('%')) return { zone: hv < 75 ? 'Rustig' : hv < 85 ? 'AeT' : hv < 92 ? 'CS' : 'VO2max', src: 'hr' };
+  }
+  const pw = st.power, pu = pw && pw.units ? String(pw.units).toLowerCase() : '';
+  const pv = icuMid(pw);
+  if (pv) {
+    if (pu.includes('zone')) return { zone: zoneFromNumber(Math.round(pv)), src: 'power' };
+    if (pu.includes('%')) return { zone: pv < 80 ? 'Rustig' : pv < 90 ? 'AeT' : pv <= 105 ? 'CS' : 'VO2max', src: 'power' };
+  }
+  return null;
+}
+
 /**
  * Zet een Intervals.icu-event of -workout (opgehaald met resolve=true) om naar ons workout-schema.
- * Tempo komt uit `_pace` (m/s). Stappen zonder tempo-doel krijgen zone Rustig (met waarschuwing).
- * Geeft { workout, warnings }.
+ * Zie icuStepTarget voor hoe het doel per stap wordt bepaald. Geeft { workout, warnings }.
  */
-function icuToWorkout(ev) {
+function icuToWorkout(ev, zones = DEFAULT_SETTINGS.zones) {
   const warnings = [];
   const doc = ev && ev.workout_doc;
   const name = (ev && ev.name ? String(ev.name) : 'Intervals.icu-workout').trim() || 'Intervals.icu-workout';
@@ -1216,6 +1272,7 @@ function icuToWorkout(ev) {
     throw new Error('Deze workout heeft geen stappen. Open hem in Intervals.icu (bewerken en opslaan), dan worden de stappen aangemaakt.');
   }
   let noTarget = 0, lap = 0, ramps = 0, count = 0;
+  const src = { pctCs: 0, paceZone: 0, hr: 0, power: 0 };
   const label = st => {
     const t = st.text ? String(st.text).trim() : '';
     if (t) return t.length > 40 ? t.slice(0, 39) + '…' : t;
@@ -1239,13 +1296,15 @@ function icuToWorkout(ev) {
       const dist = Number(st.distance) > 0 ? Math.round(Number(st.distance)) : null;
       let dur = Number(st.duration) > 0 ? Math.round(Number(st.duration)) : null;
       if (!dist && !dur) { dur = 300; lap++; }
-      const ms = icuTargetMs(st._pace);
+      const tgt = icuStepTarget(st, doc, zones);
       const base = lbl ? { label: lbl } : {};
-      if (!ms) {
-        noTarget++;
-        out.push(Object.assign(base, dist ? { distance: dist } : { duration: fmtTime(dur) }, { zone: 'Rustig' }));
+      if (tgt && tgt.src in src) src[tgt.src]++;
+      if (!tgt || !tgt.ms) {
+        if (!tgt) noTarget++;
+        out.push(Object.assign(base, dist ? { distance: dist } : { duration: fmtTime(dur) }, { zone: tgt ? tgt.zone : 'Rustig' }));
         continue;
       }
+      const ms = tgt.ms;
       if (st.ramp && !dist && dur >= 60 && Math.abs(ms.end - ms.start) > 0.01) {
         // Hellend tempo: opdelen in treden (band kan niet traploos versnellen).
         ramps++;
@@ -1264,6 +1323,11 @@ function icuToWorkout(ev) {
   };
   const steps = conv(doc.steps, 0);
   if (!steps.length) throw new Error('Geen bruikbare stappen gevonden in deze workout.');
+  const n = k => `${k} van de ${count} ${count === 1 ? 'stap' : 'stappen'}`;
+  if (src.pctCs) warnings.push(`${n(src.pctCs)}: tempo als % van drempeltempo; omdat Intervals.icu geen drempeltempo meegaf, is je CS-tempo uit de app (${zones.CS} min/km) gebruikt.`);
+  if (src.paceZone) warnings.push(`${n(src.paceZone)}: tempozone omgezet naar een app-zone (schatting).`);
+  if (src.hr) warnings.push(`${n(src.hr)}: alleen een hartslagdoel; omgezet naar een app-zone (schatting).`);
+  if (src.power) warnings.push(`${n(src.power)}: alleen een vermogensdoel; omgezet naar een app-zone (schatting).`);
   if (noTarget) warnings.push(`${noTarget} van de ${count} stappen ${noTarget === 1 ? 'heeft' : 'hebben'} geen tempo-doel (bv. alleen hartslag of vermogen) en ${noTarget === 1 ? 'staat' : 'staan'} nu op zone Rustig.`);
   if (lap) warnings.push(`${lap} ${lap === 1 ? 'stap' : 'stappen'} "tot lap-knop" ${lap === 1 ? 'is' : 'zijn'} omgezet naar 5:00.`);
   if (ramps) warnings.push(`${ramps} oplopend tempo ${ramps === 1 ? 'is' : 'zijn'} opgedeeld in treden.`);
@@ -2673,7 +2737,8 @@ function renderIcuList() {
     return `<li class="witem">
       <div class="wname">${escapeHtml(ev.name || 'Workout')}</div>
       <div class="wmeta num">${escapeHtml(meta)}${steps ? '' : ' · geen stappen'}</div>
-      <div class="actions"><button class="btn small${steps ? ' go' : ''}" data-icu="${i}" ${steps ? '' : 'disabled'}>Open in builder</button></div>
+      <div class="actions"><button class="btn small${steps ? ' go' : ''}" data-icu="${i}" ${steps ? '' : 'disabled'}>Open in builder</button>
+        <button class="btn small" data-icuraw="${i}">Kopieer ruwe data</button></div>
     </li>`;
   }).join('');
 }
@@ -2682,7 +2747,8 @@ function openIcuEvent(i) {
   const ev = icuEvents[i];
   if (!ev) return;
   try {
-    const { workout, warnings } = icuToWorkout(ev);
+    log(`Intervals.icu "${ev.name}": eerste stap ${JSON.stringify(ev.workout_doc.steps[0]).slice(0, 400)}`);
+    const { workout, warnings } = icuToWorkout(ev, settings.zones);
     workout.name = uniqueName(workout.name);
     openEditor(workout, null, true, ['Geïmporteerd uit Intervals.icu. Controleer de stappen en druk op Opslaan.', ...warnings].join(' '));
   } catch (e) { toast(e.message, 6000); }
@@ -2901,7 +2967,11 @@ function init() {
   $('icuFetch').addEventListener('click', fetchIcu);
   $('icuRange').addEventListener('change', fetchIcu);
   $('icuToSettings').addEventListener('click', () => document.querySelector('nav.tabs button[data-tab=settings]').click());
-  $('icuList').addEventListener('click', e => { const b = e.target.closest('[data-icu]'); if (b && !b.disabled) openIcuEvent(+b.dataset.icu); });
+  $('icuList').addEventListener('click', e => {
+    const raw = e.target.closest('[data-icuraw]');
+    if (raw) { const ev = icuEvents[+raw.dataset.icuraw]; if (ev) copyText(JSON.stringify({ name: ev.name, type: ev.type, workout_doc: ev.workout_doc }, null, 2), 'Ruwe workoutdata'); return; }
+    const b = e.target.closest('[data-icu]'); if (b && !b.disabled) openIcuEvent(+b.dataset.icu);
+  });
   window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
   $('fileImport').addEventListener('change', e => { if (e.target.files[0]) importFile(e.target.files[0]); e.target.value = ''; });
   $('btnExport').addEventListener('click', () => copyText(JSON.stringify(customWorkouts, null, 2), 'Eigen workouts'));

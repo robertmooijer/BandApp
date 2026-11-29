@@ -307,9 +307,11 @@ test('Intervals.icu: geplande workouts ophalen, in de builder openen en opslaan'
   assert.equal(seen[0].auth, 'Basic ' + Buffer.from('API_KEY:testsleutel').toString('base64'));
   assert.equal(await page.isDisabled('#icuList [data-icu="1"]'), true, 'workout zonder stappen is niet te openen');
   await page.screenshot({ path: path.join(SHOTS, '5-intervals.png'), fullPage: true });
+  assert.equal(await page.$$eval('#icuList [data-icuraw]', b => b.length), 2, 'knop "Kopieer ruwe data" bij elke workout');
   await page.click('#icuList [data-icu="0"]');
   assert.equal(await page.inputValue('#edName'), 'Drempel 3×8′');
-  assert.match(await page.textContent('#edNotice'), /Geïmporteerd uit Intervals\.icu.*zone Rustig/);
+  assert.match(await page.textContent('#edNotice'), /Geïmporteerd uit Intervals\.icu.*hartslagdoel/);
+  assert.match(await page.textContent('#log'), /Intervals\.icu "Drempel 3×8′": eerste stap \{/);
   await page.click('#edSave');
   assert.deepEqual((await stored(page))[0], JSON.parse(JSON.stringify(expected)));
   assert.ok((await trainOptions(page)).includes('Drempel 3×8′'));

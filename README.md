@@ -97,10 +97,16 @@ Geplande workouts uit je Intervals.icu-kalender kun je direct overnemen.
 3. Tik op **Workouts → Uit Intervals.icu**. Je ziet de geplande workouts van een week terug tot twee weken vooruit; kies **Open in builder**, controleer de stappen en druk op **Opslaan**.
 
 Zo wordt een workout omgezet:
-- Tempo-doelen (ook zones en percentages van je drempeltempo) rekent Intervals.icu zelf om naar een absolute snelheid. De app zet die om naar een tempo in min/km.
+- Het doel van elke stap bepaalt de app in deze volgorde:
+  1. de snelheid die Intervals.icu zelf heeft omgerekend;
+  2. een tempo als **percentage van je drempeltempo**, omgerekend met het drempeltempo uit Intervals.icu, of met je **CS-tempo uit de app** als Intervals.icu dat niet meegeeft (critical speed is in feite je drempeltempo);
+  3. een absoluut tempo (s/km, s/mijl);
+  4. een tempozone, hartslag of vermogen: dan kiest de app een passende zone (Rustig, AeT, CS of VO2max). Dat is een schatting.
+- Wanneer stap 2 (met het CS-tempo) of stap 4 is gebruikt, meldt de app dat boven de builder, zodat je het kunt controleren.
 - Herhalingen blijven herhalingen. Stappen op afstand blijven op afstand.
 - Een oplopend tempo (ramp) wordt opgedeeld in treden van ongeveer een minuut.
-- Stappen met alleen een hartslag- of vermogensdoel krijgen zone Rustig, en een stap "tot lap-knop" wordt 5:00. De app meldt het als dat gebeurt, zodat je het kunt aanpassen.
+- Een stap zonder enig doel krijgt zone Rustig, en een stap "tot lap-knop" wordt 5:00.
+- Met **Kopieer ruwe data** kopieer je de stappen zoals Intervals.icu ze aanlevert, handig als iets niet klopt.
 - Een workout zonder stappen (alleen een beschrijving) kan niet worden overgenomen.
 
 ## Pauze
