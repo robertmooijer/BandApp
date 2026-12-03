@@ -494,7 +494,7 @@ Een .json met één workout of een lijst workouts kan worden geïmporteerd.</pre
       <div class="k">Versnellingen van de band (laatste 10)</div>
       <ul class="services" id="accelHist"></ul>
       <p class="muted" id="accelModelInfo"></p>
-      <button class="btn small" id="dAccelReset">Curve wissen</button>
+      <div class="row wrap"><button class="btn small" id="dCurveCopy">Kopieer curve</button><button class="btn small" id="dAccelReset">Curve wissen</button></div>
     </div>
     <div class="row">
       <button class="btn small" id="dCopy">Kopieer log</button>
@@ -1676,6 +1676,10 @@ tm.log = log;
    de reactietijd. Vooraf versnellen leest daarna van die vaste curve af hoe lang een sprong duurt.
    Er wordt niet automatisch bijgeleerd; de curve verandert alleen door de test opnieuw te lopen of te wissen. */
 const DEFAULT_ACCEL = 0.5; // km/u per s zolang er geen curve is (voorzichtig)
+/** Vaste optrekcurve die in de app is ingebouwd (geldt op elk apparaat); null = nog niet ingebouwd. */
+const BUILTIN_ACCEL_CURVE = null;
+/** De curve die vooraf versnellen gebruikt: een op dit apparaat vastgelegde curve, anders de ingebouwde. */
+function activeCurve() { return settings.accelCurve || BUILTIN_ACCEL_CURVE; }
 
 /** Maakt van de gemeten punten een stijgende curve: { latency, pts: [[t, v] …] vanaf het begin van het stijgen }. */
 function prepareCurve(curve) {
@@ -1741,15 +1745,22 @@ const accelTrack = { on: false };
 function trackAccel(target, kind, lead) {
   if (live.speed == null || target - live.speed < 2) { accelTrack.on = false; return; }
   const t0 = performance.now();
-  Object.assign(accelTrack, { on: true, start: live.speed, target, t0, until: t0 + 120000, samples: [], kind: kind || 'stap', lead: lead == null ? null : lead });
+  Object.assign(accelTrack, { on: true, start: live.speed, target, t0, until: t0 + 120000, samples: [], vmax: null, tInc: t0, kind: kind || 'stap', lead: lead == null ? null : lead });
 }
 function onAccelSample(v, t) {
   const a = accelTrack;
   if (!a.on) return;
   if (t > a.until) { a.on = false; return; }
   a.samples.push([t, v]);
-  if (v < a.target - 0.25) return;
+  if (a.vmax == null || v > a.vmax + 0.05) { a.vmax = v; a.tInc = t; }
+  const plateau = a.vmax >= a.target - 1 && t - a.tInc > 4000; // band blijft net onder het doel steken
+  if (v < a.target - 0.25 && !plateau) return;
   a.on = false;
+  if (plateau && v < a.target - 0.25) {
+    a.target = Math.round(a.vmax * 10) / 10;
+    a.samples = a.samples.filter(([ts]) => ts <= a.tInc);
+    t = a.tInc;
+  }
   const dt = (t - a.t0) / 1000;
   if (!(dt >= 0.5)) return;
   if (a.kind === 'kalibratie') {
@@ -2024,7 +2035,7 @@ function maybeLead(step, p) {
   // Zit de band nog onder het huidige doel (nog aan het optrekken), reken dan vanaf de werkelijke snelheid.
   const fresh = live.speed != null && performance.now() - live.speedAt < 4000;
   const from = fresh && live.speed < cur ? live.speed : cur;
-  const lead = leadSeconds(from, nk, settings.accelCurve);
+  const lead = leadSeconds(from, nk, activeCurve());
   if (p.remainS > lead) return;
   run.leadIdx = run.idx; run.leadKmh = nk;
   run.verify = null; // de controle op de vorige snelheid is niet meer van toepassing
@@ -2970,9 +2981,11 @@ function loadSettingsUI() {
 function updateAccelInfo() {
   const el = $('sAccelInfo');
   if (!el) return;
-  const d = describeCurve(settings.accelCurve);
+  const d = describeCurve(settings.accelCurve), db = describeCurve(BUILTIN_ACCEL_CURVE);
   el.textContent = d
-    ? `Optrekcurve vastgelegd op ${new Date(settings.accelCurve.at).toLocaleDateString('nl-NL')}: ${d}. Bij een snellere stap stuurt de app de nieuwe snelheid zoveel eerder als de band er volgens deze curve over doet.`
+    ? `Optrekcurve vastgelegd op dit apparaat op ${new Date(settings.accelCurve.at).toLocaleDateString('nl-NL')}: ${d}. Bij een snellere stap stuurt de app de nieuwe snelheid zoveel eerder als de band er volgens deze curve over doet.`
+    : db
+    ? `Ingebouwde optrekcurve van de app: ${db}. Bij een snellere stap stuurt de app de nieuwe snelheid zoveel eerder als de band er volgens deze curve over doet.`
     : `Nog geen optrekcurve vastgelegd: loop één keer de workout "Test: optrekken band" (4 minuten). Tot die tijd rekent de app voorzichtig met ${fmtNum(DEFAULT_ACCEL)} km/u per seconde.`;
   renderAccelHist();
 }
@@ -2992,9 +3005,9 @@ function renderAccelHist() {
   if (!ul) return;
   const lines = accelHistLines();
   ul.innerHTML = lines.length ? lines.map(l => `<li>${escapeHtml(l)}</li>`).join('') : '<li>Nog geen versnellingen gemeten.</li>';
-  const c = settings.accelCurve, d = describeCurve(c);
+  const c = activeCurve(), d = describeCurve(c);
   $('accelModelInfo').textContent = d
-    ? `Vaste curve: ${d}. Tijd tot ` + [8, 10, 12, 14, 16].filter(v => v > c.from).map(v => `${v} km/u: ${fmtNum(Math.round(leadSeconds(c.from, v, c) * 10) / 10)} s`).join(' · ') + '.'
+    ? `${settings.accelCurve ? 'Vaste curve (dit apparaat)' : 'Ingebouwde curve'}: ${d}. Tijd tot ` + [8, 10, 12, 14, 16].filter(v => v > c.from).map(v => `${v} km/u: ${fmtNum(Math.round(leadSeconds(c.from, v, c) * 10) / 10)} s`).join(' · ') + '.'
     : 'Nog geen vaste curve (loop de workout "Test: optrekken band").';
 }
 
@@ -3183,6 +3196,11 @@ function init() {
   $('dScan').addEventListener('click', scanServices);
   $('dRaw').addEventListener('change', e => { tm.rawLog = e.target.checked; });
   $('dCopy').addEventListener('click', () => copyText(['Versnellingen:', ...accelHistLines(), $('accelModelInfo').textContent, '', ...logLines].join('\n'), 'Log'));
+  $('dCurveCopy').addEventListener('click', () => {
+    const c = settings.accelCurve;
+    if (!c) { toast('Nog geen curve op dit apparaat: loop eerst de workout "Test: optrekken band".'); return; }
+    copyText(JSON.stringify({ at: new Date(c.at).toISOString(), from: c.from, to: c.to, pts: c.pts }), 'Curve');
+  });
   $('dAccelReset').addEventListener('click', async () => {
     if (!(await askConfirm('De vastgelegde optrekcurve en het overzicht wissen? Loop daarna de test opnieuw.', 'Wissen', 'Annuleer'))) return;
     settings.accelCurve = null;
