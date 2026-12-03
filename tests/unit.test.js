@@ -295,3 +295,29 @@ test('vooraf versnellen: aantal seconden vooraf', () => {
   assert.equal(app.leadSeconds(1, 18, 0.1), 90, 'maximaal 90 s');
   assert.equal(app.leadSeconds(6, 10, undefined), 8, 'zonder meting: 0,5 km/u per s');
 });
+
+test('vaste optrekcurve: tijd tussen twee snelheden, reactietijd en doortrekken buiten de curve', () => {
+  // Zoals de test hem vastlegt: vanaf 6 km/u; band reageert na 1 s; 1 km/u per s tot 10, daarna 0,25
+  const pts = [[0, 6], [1, 6]];
+  let v = 6;
+  for (let t = 2; v < 16; t++) { v = Math.min(16, v < 10 ? v + 1 : v + 0.25); pts.push([t, v]); }
+  const curve = { at: 0, from: 6, to: 16, pts };
+  const c = app.prepareCurve(curve);
+  assert.ok(Math.abs(c.latency - 1) < 0.01, 'reactietijd 1 s: ' + c.latency);
+  const r = x => Math.round(x * 10) / 10;
+  // Jouw sprong 12,5 → 15,4: 1 s reactie + 2,9 / 0,25 = 11,6 s → 12,6 s
+  assert.equal(r(app.leadSeconds(12.5, 15.4, curve)), 12.6);
+  // 8 → 12: 1 + 2 / 1 + 2 / 0,25 = 11 s
+  assert.equal(r(app.leadSeconds(8, 12, curve)), 11);
+  // boven de curve (16 → 17,5) doorgetrokken met de laatste helling (0,25): 1 + 6 = 7 s
+  assert.equal(r(app.leadSeconds(16, 17.5, curve)), 7);
+  // onder de curve (4 → 6) met de eerste helling (1): 1 + 2 = 3 s
+  assert.equal(r(app.leadSeconds(4, 6, curve)), 3);
+  assert.equal(app.leadSeconds(15, 12, curve), 0, 'afremmen: niet vooraf');
+  // Metingen die even terugvallen of stilstaan, worden gladgemaakt
+  const noisy = { from: 6, to: 10, pts: [[0, 6], [1, 6], [2, 7], [3, 6.9], [4, 8], [5, 8], [6, 9], [7, 10]] };
+  assert.ok(app.leadSeconds(6, 10, noisy) > 5 && app.leadSeconds(6, 10, noisy) < 8);
+  // Onbruikbaar (geen stijging) → terugval op 0,5 km/u per s
+  assert.equal(app.prepareCurve({ pts: [[0, 6], [1, 6], [2, 6]] }), null);
+  assert.equal(app.leadSeconds(6, 10, { pts: [[0, 6], [1, 6], [2, 6]] }), 8);
+});

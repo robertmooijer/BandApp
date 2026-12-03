@@ -490,6 +490,12 @@ Een .json met één workout of een lijst workouts kan worden geïmporteerd.</pre
       </div>
       <div id="dServices"></div>
     </div>
+    <div class="card">
+      <div class="k">Versnellingen van de band (laatste 10)</div>
+      <ul class="services" id="accelHist"></ul>
+      <p class="muted" id="accelModelInfo"></p>
+      <button class="btn small" id="dAccelReset">Curve wissen</button>
+    </div>
     <div class="row">
       <button class="btn small" id="dCopy">Kopieer log</button>
       <button class="btn small" id="dClear">Wis log</button>
@@ -535,7 +541,7 @@ const ZONE_NAMES = ['Rustig', 'AeT', 'CS', 'VO2max'];
 
 const DEFAULT_SETTINGS = {
   zones: { Rustig: '5:30', AeT: '4:31', CS: '4:00', VO2max: '3:32' },
-  adjust: 0.1, maxSpeed: 18, pauseSpeed: 3, outdoor: false, outdoorDelta: 0.5, leadAccel: true, accel: 0.5, accelMeasured: false, accelV: 2, stopAtEnd: true, beep: true, acceptAll: false, extraServices: '',
+  adjust: 0.1, maxSpeed: 18, pauseSpeed: 3, outdoor: false, outdoorDelta: 0.5, leadAccel: true, accelCurve: null, stopAtEnd: true, beep: true, acceptAll: false, extraServices: '',
 };
 
 const PRESETS = [
@@ -562,6 +568,10 @@ const PRESETS = [
       { label: 'VO2max', duration: '3:00', zone: 'VO2max' },
       { label: 'Dribbel', duration: '2:30', speed: 9 } ] },
     { label: 'Uitlopen', duration: '8:00', zone: 'Rustig' } ] },
+  { name: 'Test: optrekken band', calibrate: true, steps: [
+    { label: 'Rustig: band stabiel laten lopen', duration: '1:30', speed: 6 },
+    { label: 'Optrekken naar 16 km/u: curve wordt vastgelegd', duration: '1:00', speed: 16 },
+    { label: 'Uitlopen', duration: '1:30', speed: 6 } ] },
 ];
 
 /* ======================= Pure functies ======================= */
@@ -1589,10 +1599,8 @@ const $ = id => document.getElementById(id);
 const tm = new Treadmill();
 let settings = Object.assign({}, DEFAULT_SETTINGS, store.get('lb.settings', {}));
 settings.zones = Object.assign({}, DEFAULT_SETTINGS.zones, settings.zones || {});
-// Meting van het optrekken is herzien (hele versnelling i.p.v. 20–80%): oude, te optimistische waarde vergeten.
-if (store.get('lb.settings', {}).accelV !== DEFAULT_SETTINGS.accelV) {
-  Object.assign(settings, { accel: DEFAULT_SETTINGS.accel, accelMeasured: false, accelV: DEFAULT_SETTINGS.accelV });
-}
+// Oude, automatisch geleerde waarden zijn vervangen door een vaste curve (Test: optrekken band).
+for (const k of ['accel', 'accelMeasured', 'accelV', 'accelModel']) delete settings[k];
 let customWorkouts = store.get('lb.workouts', []);
 if (!Array.isArray(customWorkouts)) customWorkouts = [];
 
@@ -1662,29 +1670,107 @@ function releaseAwake() { try { if (wakeLock) wakeLock.release(); } catch (e) { 
 /* ---------- Data van de band ---------- */
 
 tm.log = log;
-/* Optrekken van de band meten (km/u per seconde) over de HELE versnelling: van het moment dat de snelheid
-   wordt verstuurd tot de band erop zit. Dat is precies de tijd die vooraf versnellen nodig heeft. */
+/* ---------- Optrekken van de band: vaste curve ----------
+   De optrekcurve wordt één keer vastgelegd met de workout "Test: optrekken band": de app stuurt in één keer
+   een veel hogere snelheid en bewaart elke snelheidsmeting van de band (tijd sinds versturen, km/u), inclusief
+   de reactietijd. Vooraf versnellen leest daarna van die vaste curve af hoe lang een sprong duurt.
+   Er wordt niet automatisch bijgeleerd; de curve verandert alleen door de test opnieuw te lopen of te wissen. */
+const DEFAULT_ACCEL = 0.5; // km/u per s zolang er geen curve is (voorzichtig)
+
+/** Maakt van de gemeten punten een stijgende curve: { latency, pts: [[t, v] …] vanaf het begin van het stijgen }. */
+function prepareCurve(curve) {
+  if (!curve || !Array.isArray(curve.pts) || curve.pts.length < 3) return null;
+  const raw = curve.pts.filter(p => Array.isArray(p) && isFinite(p[0]) && isFinite(p[1])).sort((a, b) => a[0] - b[0]);
+  const v0 = raw[0][1];
+  const i0 = raw.findIndex(p => p[1] >= v0 + 0.2);
+  if (i0 < 1) return null;
+  // Stijgend maken (metingen kunnen even terugvallen) en vlakke stukken aan het eind weglaten.
+  const rise = [];
+  let vmax = -Infinity;
+  for (let i = i0; i < raw.length; i++) {
+    if (raw[i][1] > vmax + 1e-9) { vmax = raw[i][1]; rise.push([raw[i][0], vmax]); }
+  }
+  if (rise.length < 2) return null;
+  const slope = (a, b) => (b[1] - a[1]) / Math.max(1e-6, b[0] - a[0]);
+  const sStart = slope(rise[0], rise[1]);
+  const tStart = Math.max(0, rise[0][0] - (rise[0][1] - v0) / Math.max(0.01, sStart)); // = reactietijd
+  const pts = [[tStart, v0], ...rise];
+  const last = pts[pts.length - 1];
+  const ref = pts.slice().reverse().find(p => p[1] <= last[1] - 1.5) || pts[0];
+  const sEnd = slope(ref, last);
+  return { latency: tStart, pts, sStart: Math.max(0.01, sStart), sEnd: Math.max(0.01, sEnd) };
+}
+
+/** Tijd op de curve (zonder reactietijd) waarop snelheid v bereikt is; buiten de curve doorgetrokken. */
+function curveTime(c, v) {
+  const p = c.pts, first = p[0], last = p[p.length - 1];
+  if (v <= first[1]) return first[0] - (first[1] - v) / c.sStart;
+  if (v >= last[1]) return last[0] + (v - last[1]) / c.sEnd;
+  for (let i = 1; i < p.length; i++) {
+    if (p[i][1] >= v) {
+      const [ta, va] = p[i - 1], [tb, vb] = p[i];
+      return ta + (tb - ta) * (v - va) / Math.max(1e-9, vb - va);
+    }
+  }
+  return last[0];
+}
+
+/**
+ * Hoeveel seconden vooraf de snelheid naar de band moet (maximaal 90 s).
+ * model: een vastgelegde curve ({ pts }) → reactietijd + tijd op de curve van `from` naar `to`;
+ * een getal → vast optrekken in km/u per s; niets → 0,5 km/u per s.
+ */
+function leadSeconds(fromKmh, toKmh, model) {
+  if (!(toKmh > fromKmh)) return 0;
+  const c = model && typeof model === 'object' ? prepareCurve(model) : null;
+  if (!c) return Math.min(90, (toKmh - fromKmh) / Math.max(0.05, Number(model) || DEFAULT_ACCEL));
+  return Math.min(90, c.latency + curveTime(c, toKmh) - curveTime(c, fromKmh));
+}
+
+/** Korte omschrijving van de curve: reactietijd en tijden om bepaalde snelheden te halen. */
+function describeCurve(curve) {
+  const c = prepareCurve(curve);
+  if (!c) return null;
+  const from = curve.from, to = curve.to;
+  const total = c.latency + curveTime(c, to) - curveTime(c, from);
+  return `${fmtNum(Math.round(from * 10) / 10)} → ${fmtNum(to)} km/u in ${fmtNum(Math.round(total * 10) / 10)} s, reactietijd ${fmtNum(Math.round(c.latency * 10) / 10)} s`;
+}
+
+/* Meten: van het versturen van een hogere snelheid tot de band erop zit (voor de kalibratie en het overzicht). */
 const accelTrack = { on: false };
-function trackAccel(target) {
+function trackAccel(target, kind, lead) {
   if (live.speed == null || target - live.speed < 2) { accelTrack.on = false; return; }
-  Object.assign(accelTrack, { on: true, start: live.speed, target, t0: performance.now(), until: performance.now() + 120000 });
+  const t0 = performance.now();
+  Object.assign(accelTrack, { on: true, start: live.speed, target, t0, until: t0 + 120000, samples: [], kind: kind || 'stap', lead: lead == null ? null : lead });
 }
 function onAccelSample(v, t) {
   const a = accelTrack;
   if (!a.on) return;
   if (t > a.until) { a.on = false; return; }
+  a.samples.push([t, v]);
   if (v < a.target - 0.25) return;
   a.on = false;
-  const dt = (t - a.t0) / 1000, rate = (a.target - a.start) / dt;
-  if (!(dt >= 0.5 && rate > 0.05 && rate < 10)) return;
-  const old = Number(settings.accel) || DEFAULT_SETTINGS.accel;
-  // Voorzichtig: een tragere meting telt zwaar mee, een snellere minder (liever te vroeg dan te laat op tempo).
-  const next = !settings.accelMeasured ? rate : rate < old ? 0.3 * old + 0.7 * rate : 0.8 * old + 0.2 * rate;
-  settings.accel = Math.round(next * 100) / 100;
-  settings.accelMeasured = true;
-  store.set('lb.settings', settings);
-  updateAccelInfo();
-  log(`Optrekken van de band gemeten: ${fmtNum(a.target - a.start)} km/u in ${fmtNum(Math.round(dt * 10) / 10)} s = ${fmtNum(rate)} km/u per s (gebruikt: ${fmtNum(settings.accel)}).`);
+  const dt = (t - a.t0) / 1000;
+  if (!(dt >= 0.5)) return;
+  if (a.kind === 'kalibratie') {
+    const pts = [[0, Math.round(a.start * 100) / 100], ...a.samples.map(([ts, vs]) => [Math.round((ts - a.t0) / 100) / 10, vs])];
+    const curve = { at: Date.now(), from: Math.round(a.start * 10) / 10, to: a.target, pts: pts.slice(0, 400) };
+    if (prepareCurve(curve)) {
+      settings.accelCurve = curve;
+      store.set('lb.settings', settings);
+      updateAccelInfo();
+      log(`Optrekcurve vastgelegd: ${describeCurve(curve)} (${pts.length} meetpunten).`);
+      toast(`Optrekcurve vastgelegd: ${describeCurve(curve)}.`, 6000);
+    } else log('Optrekcurve niet bruikbaar (te weinig meetpunten); loop de test opnieuw.');
+  }
+  // Blijvend overzicht (laatste 30) om te kunnen zien of de band op tijd op tempo is.
+  const late = a.lead != null ? Math.round((dt - a.lead) * 10) / 10 : null;
+  const hist = store.get('lb.accelLog', []);
+  hist.push({ at: Date.now(), from: Math.round(a.start * 10) / 10, to: a.target, took: Math.round(dt * 10) / 10, kind: a.kind, lead: a.lead == null ? null : Math.round(a.lead * 10) / 10, late });
+  store.set('lb.accelLog', hist.slice(-30));
+  renderAccelHist();
+  log(`Optrekken van de band: ${fmtNum(Math.round((a.target - a.start) * 10) / 10)} km/u in ${fmtNum(Math.round(dt * 10) / 10)} s`
+    + (late != null ? `; ${late > 0 ? fmtNum(late) + ' s te laat' : fmtNum(-late) + ' s te vroeg'} op tempo.` : '.'));
 }
 
 tm.onData = d => {
@@ -1762,7 +1848,8 @@ async function applySpeed() {
     return;
   }
   run.leadIdx = null;
-  trackAccel(kmh);
+  // Kalibratie: alleen de sprong ná de eerste stap vastleggen (niet het opstarten van de band).
+  trackAccel(kmh, run.workout && run.workout.calibrate && run.idx > 0 ? 'kalibratie' : run.idx === 0 && run.elapsedMs < 15000 ? 'start' : 'stap');
   try {
     const r = await tm.setSpeed(kmh);
     if (r.result === 3) toast(`Band weigert ${fmtSpeed(kmh)} (buiten bereik).`);
@@ -1921,11 +2008,6 @@ function stepProgress(step) {
   return { done: remM <= 0, frac: Math.min(1, cov / step.distanceM), remainS: remM / v, label: `${Math.max(0, Math.ceil(remM))} m` };
 }
 
-/** Hoeveel seconden vooraf de snelheid naar de band moet: verschil / optrekken, maximaal 90 s. */
-function leadSeconds(fromKmh, toKmh, accel) {
-  return Math.min(90, Math.max(0, toKmh - fromKmh) / Math.max(0.05, Number(accel) || 0.5));
-}
-
 /**
  * Vooraf versnellen: is de volgende stap sneller, dan gaat de nieuwe snelheid zoveel eerder naar de band
  * als het optrekken duurt (snelheidsverschil / gemeten optrekken), zodat de band bij de stapwissel op tempo is.
@@ -1933,6 +2015,7 @@ function leadSeconds(fromKmh, toKmh, accel) {
  */
 function maybeLead(step, p) {
   if (!settings.leadAccel || run.leadIdx === run.idx) return;
+  if (run.workout && run.workout.calibrate) return; // tijdens de test de curve zuiver meten
   const next = run.steps[run.idx + 1];
   if (!next) return;
   const cur = run.target != null ? run.target : stepTarget(step);
@@ -1941,12 +2024,12 @@ function maybeLead(step, p) {
   // Zit de band nog onder het huidige doel (nog aan het optrekken), reken dan vanaf de werkelijke snelheid.
   const fresh = live.speed != null && performance.now() - live.speedAt < 4000;
   const from = fresh && live.speed < cur ? live.speed : cur;
-  const lead = leadSeconds(from, nk, settings.accel);
+  const lead = leadSeconds(from, nk, settings.accelCurve);
   if (p.remainS > lead) return;
   run.leadIdx = run.idx; run.leadKmh = nk;
   run.verify = null; // de controle op de vorige snelheid is niet meer van toepassing
   log(`Vooraf versnellen naar ${fmtSpeed(nk)} (${lead.toFixed(1).replace('.', ',')} s voor de stapwissel).`);
-  trackAccel(nk);
+  trackAccel(nk, 'vooraf', lead);
   tm.setSpeed(nk).catch(e => log('Vooraf versnellen mislukt: ' + describeError(e)));
 }
 
@@ -2887,9 +2970,32 @@ function loadSettingsUI() {
 function updateAccelInfo() {
   const el = $('sAccelInfo');
   if (!el) return;
-  el.textContent = settings.accelMeasured
-    ? `De band trekt op met ongeveer ${fmtNum(settings.accel)} km/u per seconde (gemeten). Bij een snellere stap stuurt de app de nieuwe snelheid zoveel eerder.`
-    : `Hoe snel de band optrekt, meet de app tijdens je volgende training. Tot die tijd rekent hij met ${fmtNum(DEFAULT_SETTINGS.accel)} km/u per seconde.`;
+  const d = describeCurve(settings.accelCurve);
+  el.textContent = d
+    ? `Optrekcurve vastgelegd op ${new Date(settings.accelCurve.at).toLocaleDateString('nl-NL')}: ${d}. Bij een snellere stap stuurt de app de nieuwe snelheid zoveel eerder als de band er volgens deze curve over doet.`
+    : `Nog geen optrekcurve vastgelegd: loop één keer de workout "Test: optrekken band" (4 minuten). Tot die tijd rekent de app voorzichtig met ${fmtNum(DEFAULT_ACCEL)} km/u per seconde.`;
+  renderAccelHist();
+}
+
+function accelHistLines() {
+  const kind = { start: 'start', vooraf: 'vooraf', stap: 'stap', kalibratie: 'test' };
+  return store.get('lb.accelLog', []).slice(-10).reverse().map(h => {
+    const d = new Date(h.at);
+    const when = `${d.getDate()}-${d.getMonth() + 1} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    const lead = h.lead != null ? `, ${fmtNum(h.lead)} s vooraf → ${h.late > 0 ? fmtNum(h.late) + ' s te laat' : fmtNum(-h.late) + ' s te vroeg'}` : '';
+    return `${when} ${fmtNum(h.from)} → ${fmtNum(h.to)} km/u in ${fmtNum(h.took)} s (${kind[h.kind] || h.kind}${lead})`;
+  });
+}
+
+function renderAccelHist() {
+  const ul = $('accelHist');
+  if (!ul) return;
+  const lines = accelHistLines();
+  ul.innerHTML = lines.length ? lines.map(l => `<li>${escapeHtml(l)}</li>`).join('') : '<li>Nog geen versnellingen gemeten.</li>';
+  const c = settings.accelCurve, d = describeCurve(c);
+  $('accelModelInfo').textContent = d
+    ? `Vaste curve: ${d}. Tijd tot ` + [8, 10, 12, 14, 16].filter(v => v > c.from).map(v => `${v} km/u: ${fmtNum(Math.round(leadSeconds(c.from, v, c) * 10) / 10)} s`).join(' · ') + '.'
+    : 'Nog geen vaste curve (loop de workout "Test: optrekken band").';
 }
 
 function updateAdjustUI() {
@@ -3076,7 +3182,15 @@ function init() {
   $('dStop').addEventListener('click', () => diag(() => tm.stop()));
   $('dScan').addEventListener('click', scanServices);
   $('dRaw').addEventListener('change', e => { tm.rawLog = e.target.checked; });
-  $('dCopy').addEventListener('click', () => copyText(logLines.join('\n'), 'Log'));
+  $('dCopy').addEventListener('click', () => copyText(['Versnellingen:', ...accelHistLines(), $('accelModelInfo').textContent, '', ...logLines].join('\n'), 'Log'));
+  $('dAccelReset').addEventListener('click', async () => {
+    if (!(await askConfirm('De vastgelegde optrekcurve en het overzicht wissen? Loop daarna de test opnieuw.', 'Wissen', 'Annuleer'))) return;
+    settings.accelCurve = null;
+    store.set('lb.settings', settings);
+    store.set('lb.accelLog', []);
+    updateAccelInfo(); renderAccelHist();
+  });
+  renderAccelHist();
   $('dClear').addEventListener('click', () => { logLines = []; $('log').textContent = ''; });
 
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (run.state === 'running' || run.state === 'paused')) keepAwake(); });

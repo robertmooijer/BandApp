@@ -18,7 +18,11 @@ Tip: via het deelmenu van Bluefy kun je de pagina als favoriet opslaan.
 - **− / +** passen de snelheid aan met de stapgrootte uit Instellingen.
 - Bij **Eigen tempo** typ je een tempo in min/km, bijvoorbeeld `5:30` of `530`. De app rekent dat om naar km/u en stuurt het naar de band. Net als − / + geldt het tot de volgende stap.
 - **STOP** staat altijd onderin in beeld.
-- **Vooraf versnellen**: de band heeft tijd nodig om op te trekken (de KingSmith ongeveer 0,3 km/u per seconde, dus 12 km/u erbij duurt ruim een halve minuut). Is de volgende stap sneller, dan stuurt de app de nieuwe snelheid zoveel eerder als dat optrekken duurt (snelheidsverschil gedeeld door hoe snel de band optrekt, gerekend vanaf de snelheid waarop de band op dat moment echt zit), zodat de band bij de wissel op tempo is. Duurt het optrekken langer dan de stap ervoor, dan begint hij aan het begin van die stap. Hoe snel jouw band optrekt, meet de app zelf over de hele versnelling (van het versturen tot de band erop zit) en onthoudt hij; een tragere meting telt zwaarder mee dan een snellere. Bij Instellingen zie je de gemeten waarde en kun je het uitzetten. Afremmen gebeurt op de wissel zelf, zodat een werkblok niet korter wordt.
+- **Vooraf versnellen**: de band heeft tijd nodig om op te trekken (de KingSmith ongeveer 0,3 km/u per seconde). Is de volgende stap sneller, dan stuurt de app de nieuwe snelheid zoveel eerder als de band erover doet, zodat hij bij de wissel op tempo is. Afremmen gebeurt op de wissel zelf, zodat een werkblok niet korter wordt. Uit te zetten bij Instellingen.
+  - Hoe lang de band erover doet, leest de app af van een **vaste optrekcurve**. Die leg je één keer vast met de standaardworkout **"Test: optrekken band"** (4 minuten: 1:30 op 6 km/u, dan in één keer naar 16 km/u, daarna uitlopen). Tijdens het optrekken bewaart de app elke snelheidsmeting van de band, inclusief de reactietijd.
+  - Voor een sprong (bijvoorbeeld 12,5 → 15,4 km/u) kijkt de app hoe lang de band er volgens de curve over deed, plus de reactietijd. Boven 16 km/u rekent hij door met de laatste helling van de curve. Duurt het langer dan de stap ervoor, dan begint hij aan het begin van die stap.
+  - De curve verandert niet vanzelf: alleen door de test opnieuw te lopen of hem te wissen (Diagnose → Curve wissen). Zonder curve rekent de app voorzichtig met 0,5 km/u per seconde.
+  - Op **Diagnose** staan de curve (tijd tot 8, 10, 12, 14 en 16 km/u) en de laatste versnellingen, met per sprong hoeveel te vroeg of te laat de band op tempo was.
 
 ## Workouts maken
 
