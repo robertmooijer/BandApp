@@ -320,6 +320,7 @@
       <span class="unit">min/km</span>
       <button id="btnSetPace" class="btn" type="submit">Zet</button>
     </form>
+    <button id="btnCalTap" class="btn go wide hidden" style="margin-bottom:10px;min-height:64px;font-size:19px">Band loopt nu op 16 km/u – tik hier</button>
     <div class="controls one">
       <button id="btnSkip" class="btn">Volgende stap ›</button>
     </div>
@@ -570,7 +571,7 @@ const PRESETS = [
     { label: 'Uitlopen', duration: '8:00', zone: 'Rustig' } ] },
   { name: 'Test: optrekken band', calibrate: true, steps: [
     { label: 'Rustig: band stabiel laten lopen', duration: '1:30', speed: 6 },
-    { label: 'Optrekken naar 16 km/u: curve wordt vastgelegd', duration: '1:00', speed: 16 },
+    { label: 'Optrekken naar 16 km/u: tik op de knop zodra de band op 16 loopt', duration: '1:00', speed: 16 },
     { label: 'Uitlopen', duration: '1:30', speed: 6 } ] },
 ];
 
@@ -1763,17 +1764,6 @@ function onAccelSample(v, t) {
   }
   const dt = (t - a.t0) / 1000;
   if (!(dt >= 0.5)) return;
-  if (a.kind === 'kalibratie') {
-    const pts = [[0, Math.round(a.start * 100) / 100], ...a.samples.map(([ts, vs]) => [Math.round((ts - a.t0) / 100) / 10, vs])];
-    const curve = { at: Date.now(), from: Math.round(a.start * 10) / 10, to: a.target, pts: pts.slice(0, 400) };
-    if (prepareCurve(curve)) {
-      settings.accelCurve = curve;
-      store.set('lb.settings', settings);
-      updateAccelInfo();
-      log(`Optrekcurve vastgelegd: ${describeCurve(curve)} (${pts.length} meetpunten).`);
-      toast(`Optrekcurve vastgelegd: ${describeCurve(curve)}.`, 6000);
-    } else log('Optrekcurve niet bruikbaar (te weinig meetpunten); loop de test opnieuw.');
-  }
   // Blijvend overzicht (laatste 30) om te kunnen zien of de band op tijd op tempo is.
   const late = a.lead != null ? Math.round((dt - a.lead) * 10) / 10 : null;
   const hist = store.get('lb.accelLog', []);
@@ -1784,8 +1774,100 @@ function onAccelSample(v, t) {
     + (late != null ? `; ${late > 0 ? fmtNum(late) + ' s te laat' : fmtNum(-late) + ' s te vroeg'} op tempo.` : '.'));
 }
 
+
+/* ---------- Kalibratie via de afstandsteller ----------
+   Sommige banden (o.a. de KingSmith) melden als snelheid de GEVRAAGDE snelheid, niet de werkelijke. De afstand
+   die de band meldt, kan wel de echte beweging volgen. Daarom legt de test van elke melding tijd, gemelde snelheid
+   en afstand vast, en berekent de echte snelheid uit de toename van de afstand. */
+
+/** Werkelijke snelheid (km/u) uit afstandsmetingen [[t (s), afstand (m)] …]: helling over ±w seconden. */
+function speedsFromDistance(pts, w = 3) {
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    const ti = pts[i][0];
+    const win = pts.filter(p => Math.abs(p[0] - ti) <= w);
+    if (win.length < 3 || win[win.length - 1][0] - win[0][0] < 1.5) continue;
+    const n = win.length, mt = win.reduce((a, p) => a + p[0], 0) / n, md = win.reduce((a, p) => a + p[1], 0) / n;
+    let num = 0, den = 0;
+    for (const [t, d] of win) { num += (t - mt) * (d - md); den += (t - mt) * (t - mt); }
+    if (den > 0) out.push([ti, Math.max(0, num / den * 3.6)]);
+  }
+  return out;
+}
+
+/**
+ * Optrekcurve uit de afstandsmetingen van de test. samples: [[t (s sinds versturen), gemelde km/u, afstand m] …].
+ * Geeft { curve } of { reason } als de afstand geen bruikbare (echte) snelheid oplevert.
+ */
+function curveFromDistance(samples, from, to) {
+  const pts = samples.filter(s => s[2] != null && isFinite(s[2])).map(s => [s[0], s[2]]);
+  if (pts.length < 6) return { reason: 'de band gaf (bijna) geen afstand door' };
+  const sp = speedsFromDistance(pts);
+  if (sp.length < 4) return { reason: 'te weinig afstandsmetingen' };
+  const vmax = Math.max(...sp.map(p => p[1]));
+  if (vmax < to - 1) return { reason: `volgens de afstandsteller kwam de band niet boven ${fmtNum(Math.round(vmax * 10) / 10)} km/u` };
+  // Binnen 0,6 km/u van het doel telt als gehaald (de berekende snelheid is een gemiddelde over een paar seconden).
+  const top = vmax >= to - 0.6 ? to : Math.round(vmax * 10) / 10;
+  const reach = sp.find(p => p[1] >= Math.min(top, vmax) - 0.3);
+  if (reach[0] < 3) return { reason: 'de afstandsteller springt net zo snel mee als de gemelde snelheid, dus volgt hij de gevraagde snelheid en niet de echte' };
+  const body = sp.filter(p => p[0] < reach[0]).map(([t, v]) => [t, Math.round(Math.min(top, Math.max(from, v)) * 100) / 100]);
+  return { curve: { from, to: top, pts: [[0, from], ...body, [reach[0], top]], source: 'afstand' } };
+}
+
+/** Rechte curve uit een tik ("band loopt nu op …") na `tap` seconden. */
+function curveFromTap(from, to, tap) {
+  const pts = [];
+  for (let k = 0; k <= 10; k++) pts.push([Math.round(tap * k / 10 * 100) / 100, Math.round((from + (to - from) * k / 10) * 100) / 100]);
+  return { from, to, pts, source: 'tik' };
+}
+
+let cal = null; // lopende kalibratie: { idx, t0, from, to, samples, tap }
+
+function calStart(from, to) {
+  cal = { idx: run.idx, t0: performance.now(), from: Math.round(from * 10) / 10, to, samples: [], tap: null };
+  log(`Test: optrekken van ${fmtNum(cal.from)} naar ${fmtNum(to)} km/u wordt vastgelegd (tijd, gemelde snelheid en afstand van elke melding).`);
+  render();
+}
+
+function calSample(d, t) {
+  if (!cal) return;
+  cal.samples.push([Math.round((t - cal.t0) / 100) / 10, d.speed != null ? d.speed : null, d.totalDistance != null ? d.totalDistance : null]);
+}
+
+function calTap() {
+  if (!cal || cal.tap != null) return;
+  cal.tap = Math.round((performance.now() - cal.t0) / 100) / 10;
+  log(`Tik: band loopt op ${fmtNum(cal.to)} km/u na ${fmtNum(cal.tap)} s.`);
+  toast(`Genoteerd: ${fmtNum(cal.to)} km/u na ${fmtNum(cal.tap)} s.`);
+  render();
+}
+
+function calFinish() {
+  const c = cal;
+  cal = null;
+  if (!c) return;
+  store.set('lb.accelCal', { at: Date.now(), from: c.from, to: c.to, tap: c.tap, samples: c.samples.slice(0, 1500) });
+  const res = curveFromDistance(c.samples, c.from, c.to);
+  let curve = null, how = '';
+  if (res.curve && prepareCurve(res.curve)) { curve = res.curve; how = 'uit de afstandsteller'; }
+  else if (c.tap != null && c.tap >= 1) { curve = curveFromTap(c.from, c.to, c.tap); how = 'uit jouw tik'; }
+  if (res.reason) log(`Afstandsteller niet bruikbaar: ${res.reason}.`);
+  if (curve) {
+    settings.accelCurve = Object.assign(curve, { at: Date.now() });
+    store.set('lb.settings', settings);
+    log(`Optrekcurve vastgelegd ${how}: ${describeCurve(curve)} (${c.samples.length} meldingen).`);
+    toast(`Optrekcurve vastgelegd ${how}: ${describeCurve(curve)}.`, 7000);
+  } else {
+    log('Geen optrekcurve vastgelegd: de afstandsteller was niet bruikbaar en er is niet getikt.');
+    toast('Geen curve: tik de volgende keer op de knop zodra de band op snelheid is. De meetgegevens staan onder Diagnose → Kopieer curve.', 9000);
+  }
+  updateAccelInfo();
+  render();
+}
+
 tm.onData = d => {
   const t = performance.now();
+  calSample(d, t);
   if (d.speed !== undefined) {
     live.speed = d.speed; live.speedAt = t;
     onAccelSample(d.speed, t);
@@ -1859,8 +1941,11 @@ async function applySpeed() {
     return;
   }
   run.leadIdx = null;
-  // Kalibratie: alleen de sprong ná de eerste stap vastleggen (niet het opstarten van de band).
-  trackAccel(kmh, run.workout && run.workout.calibrate && run.idx > 0 ? 'kalibratie' : run.idx === 0 && run.elapsedMs < 15000 ? 'start' : 'stap');
+  // Kalibratie: de sprong ná de eerste stap vastleggen (niet het opstarten van de band).
+  if (run.workout && run.workout.calibrate && run.idx > 0 && !cal) {
+    const prev = clampSpeed(stepBase(run.steps[run.idx - 1]), range());
+    if (kmh > prev + 2) calStart(prev, kmh);
+  } else trackAccel(kmh, run.idx === 0 && run.elapsedMs < 15000 ? 'start' : 'stap');
   try {
     const r = await tm.setSpeed(kmh);
     if (r.result === 3) toast(`Band weigert ${fmtSpeed(kmh)} (buiten bereik).`);
@@ -2046,6 +2131,7 @@ function maybeLead(step, p) {
 
 function tick() {
   const now = performance.now();
+  if (cal && (run.idx !== cal.idx || run.state === 'finished' || run.state === 'idle' || now - cal.t0 > 120000)) calFinish();
   if (run.state === 'running') {
     run.elapsedMs += now - run.lastTick;
     const step = currentStep();
@@ -2215,6 +2301,8 @@ function render() {
   else { b.textContent = st === 'finished' ? 'Opnieuw' : 'Start'; b.className = 'btn go'; b.disabled = !tm.connected; }
   $('btnMinus').disabled = $('btnPlus').disabled = st !== 'running';
   $('manPace').disabled = $('btnSetPace').disabled = st !== 'running';
+  $('btnCalTap').classList.toggle('hidden', !(cal && cal.tap == null && st === 'running'));
+  if (cal) $('btnCalTap').textContent = `Band loopt nu op ${fmtNum(cal.to)} km/u – tik hier`;
   $('btnSkip').disabled = !(st === 'running' || st === 'paused');
   $('selWorkout').disabled = st === 'running' || st === 'starting' || st === 'paused';
 }
@@ -3139,6 +3227,7 @@ function init() {
   $('btnMinus').addEventListener('click', () => adjust(-1));
   $('btnPlus').addEventListener('click', () => adjust(1));
   $('paceForm').addEventListener('submit', setManualPace);
+  $('btnCalTap').addEventListener('click', calTap);
   $('btnSkip').addEventListener('click', () => advance(true));
   $('tOutdoor').addEventListener('change', onOutdoorToggle);
   $('selWorkout').addEventListener('change', () => { store.set('lb.lastWorkout', +$('selWorkout').value); updateSummary(); });
@@ -3197,9 +3286,12 @@ function init() {
   $('dRaw').addEventListener('change', e => { tm.rawLog = e.target.checked; });
   $('dCopy').addEventListener('click', () => copyText(['Versnellingen:', ...accelHistLines(), $('accelModelInfo').textContent, '', ...logLines].join('\n'), 'Log'));
   $('dCurveCopy').addEventListener('click', () => {
-    const c = settings.accelCurve;
-    if (!c) { toast('Nog geen curve op dit apparaat: loop eerst de workout "Test: optrekken band".'); return; }
-    copyText(JSON.stringify({ at: new Date(c.at).toISOString(), from: c.from, to: c.to, pts: c.pts }), 'Curve');
+    const c = settings.accelCurve, t = store.get('lb.accelCal', null);
+    if (!c && !t) { toast('Nog geen curve of testgegevens op dit apparaat: loop eerst de workout "Test: optrekken band".'); return; }
+    copyText(JSON.stringify({
+      curve: c ? { at: new Date(c.at).toISOString(), from: c.from, to: c.to, source: c.source || null, pts: c.pts } : null,
+      test: t ? { at: new Date(t.at).toISOString(), from: t.from, to: t.to, tap: t.tap, samples: t.samples } : null,
+    }), 'Curve en testgegevens');
   });
   $('dAccelReset').addEventListener('click', async () => {
     if (!(await askConfirm('De vastgelegde optrekcurve en het overzicht wissen? Loop daarna de test opnieuw.', 'Wissen', 'Annuleer'))) return;

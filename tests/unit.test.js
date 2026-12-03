@@ -321,3 +321,48 @@ test('vaste optrekcurve: tijd tussen twee snelheden, reactietijd en doortrekken 
   assert.equal(app.prepareCurve({ pts: [[0, 6], [1, 6], [2, 6]] }), null);
   assert.equal(app.leadSeconds(6, 10, { pts: [[0, 6], [1, 6], [2, 6]] }), 8);
 });
+
+/** Testmeldingen zoals de KingSmith ze geeft: gemelde snelheid = gevraagde; afstand volgt de echte band (of niet). */
+function kingsmithSamples({ from = 6, to = 16, rate = 0.3, latency = 1, seconds = 50, distFollowsTarget = false } = {}) {
+  const samples = [];
+  let v = from, d = 1000;
+  for (let t = 0; t <= seconds; t++) {
+    if (t > latency) v = Math.min(to, v + rate);
+    d += (distFollowsTarget ? to : v) / 3.6;
+    samples.push([t, to, Math.round(d)]);
+  }
+  return samples;
+}
+
+test('kalibratie: werkelijke snelheid uit de afstandsteller', () => {
+  // Constante 12 km/u = 3,33 m/s
+  const pts = [];
+  for (let t = 0; t <= 10; t++) pts.push([t, Math.round(500 + t * 12 / 3.6)]);
+  const sp = app.speedsFromDistance(pts);
+  assert.ok(sp.every(([, v]) => Math.abs(v - 12) < 0.8), JSON.stringify(sp));
+});
+
+test('kalibratie: curve uit de afstand als de band de gevraagde snelheid meldt', () => {
+  // Echte band: 1 s reactie, dan 0,3 km/u per s van 6 naar 16 → ±34 s
+  const res = app.curveFromDistance(kingsmithSamples(), 6, 16);
+  assert.ok(res.curve, res.reason);
+  assert.equal(res.curve.source, 'afstand');
+  const total = app.leadSeconds(6, 16, res.curve);
+  assert.ok(total > 30 && total < 38, 'hele sprong ±34 s: ' + total);
+  const jump = app.leadSeconds(12.5, 15.4, res.curve);
+  assert.ok(jump > 8 && jump < 12.5, 'jouw sprong 12,5 → 15,4 ±10 s: ' + jump);
+});
+
+test('kalibratie: afstand die de gevraagde snelheid volgt, wordt herkend', () => {
+  const res = app.curveFromDistance(kingsmithSamples({ distFollowsTarget: true }), 6, 16);
+  assert.equal(res.curve, undefined);
+  assert.match(res.reason, /springt net zo snel mee/);
+  assert.match(app.curveFromDistance([[0, 16, null], [1, 16, null]], 6, 16).reason, /geen afstand/);
+});
+
+test('kalibratie: rechte curve uit een tik', () => {
+  const c = app.curveFromTap(6, 16, 34);
+  assert.equal(c.source, 'tik');
+  assert.equal(Math.round(app.leadSeconds(6, 16, c)), 34);
+  assert.equal(Math.round(app.leadSeconds(12.5, 15.4, c) * 10) / 10, 9.9); // 2,9 / (10/34)
+});

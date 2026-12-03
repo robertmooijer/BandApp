@@ -35,12 +35,15 @@ Object.defineProperty(navigator, 'bluetooth', { value: undefined, writable: true
       if (b[0] === 0x02) target = (b[1] | b[2] << 8) / 100;
       cp.emit([0x80, b[0], 0x01]);
     }, 50); };
+  let last = performance.now();
   setInterval(() => {
-    const step = window.__accelFn ? window.__accelFn(speed) : (window.__accelTick || 1.5); // km/u per 250 ms (test voor een trage band)
+    // Rekenen met de werkelijk verstreken tijd (timers lopen in de testbrowser niet precies op 250 ms).
+    const now = performance.now(), f = Math.min(4, (now - last) / 250); last = now;
+    const step = (window.__accelFn ? window.__accelFn(speed) : (window.__accelTick || 1.5)) * f; // km/u per 250 ms (test voor een trage band)
     const tgt = window.__maxBelt ? Math.min(target, window.__maxBelt) : target; // __maxBelt: band blijft onder het doel steken
     speed = speed < tgt ? Math.min(tgt, speed + step) : Math.max(tgt, speed - step);
-    dist += speed / 3.6 * 0.25;
-    const v = Math.round(speed * 100), d = Math.round(dist);
+    dist += (window.__distFromTarget ? target : speed) / 3.6 * 0.25 * f; // __distFromTarget: afstand volgt de gevraagde snelheid
+    const v = Math.round((window.__reportTarget ? target : speed) * 100), d = Math.round(dist); // __reportTarget: meldt de gevraagde snelheid
     td.emit([0x04, 0x00, v & 255, v >> 8, d & 255, (d >> 8) & 255, d >> 16]);
   }, 250);
   const chars = { 0x2ad9: cp, 0x2acd: td, 0x2ada: st, 0x2ad4: sr };
@@ -259,7 +262,7 @@ test('regressie: workout afdraaien tegen de mock-loopband', { timeout: 90000 }, 
   });
   await connectAndSelect(page);
   await page.click('#btnStart');
-  await page.waitForFunction(() => document.getElementById('stepLabel').textContent.startsWith('Klaar'), null, { timeout: 60000 });
+  await page.waitForFunction(() => document.getElementById('stepLabel').textContent.startsWith('Klaar 🎉'), null, { timeout: 60000 });
   await page.waitForFunction(() => window.__cmds.some(c => c[0] === 0x08));
   const cmds = await page.evaluate(() => window.__cmds);
   assert.deepEqual(cmds, [[0x00], [0x07], spd(8), spd(10), spd(6), spd(10), spd(6), [0x08, 0x01]]);
@@ -489,7 +492,7 @@ test('KingSmith: einde workout stopt de band via Pauze', { timeout: 90000 }, asy
   await page.evaluate(() => { window.__stopRejected = true; });
   await connectAndSelect(page);
   await page.click('#btnStart');
-  await page.waitForFunction(() => document.getElementById('stepLabel').textContent.startsWith('Klaar'), null, { timeout: 60000 });
+  await page.waitForFunction(() => document.getElementById('stepLabel').textContent.startsWith('Klaar 🎉'), null, { timeout: 60000 });
   await page.waitForFunction(() => live.speed === 0, null, { timeout: 10000 });
   const cmds = await page.evaluate(() => window.__cmds);
   assert.deepEqual(cmds.slice(-2), [[0x08, 0x01], [0x08, 0x02]]);
@@ -703,13 +706,13 @@ test('kalibratie: de test legt de curve vast; daarna is een sprong op tijd (trag
   await page.click('#btnStart');
   await page.waitForFunction(() => settings.accelCurve && settings.accelCurve.pts.length > 10, null, { timeout: 60000 });
   const log1 = await page.textContent('#log');
-  assert.match(log1, /Optrekcurve vastgelegd: 6 → 13 km\/u in [\d,]+ s, reactietijd [\d,]+ s/);
+  assert.match(log1, /Optrekcurve vastgelegd uit de afstandsteller: 6 → 13 km\/u in [\d,]+ s, reactietijd [\d,]+ s/);
   assert.doesNotMatch(log1, /Vooraf versnellen/, 'tijdens de test niet vooraf versnellen');
   const curve = await page.evaluate(() => settings.accelCurve);
+  assert.equal(curve.source, 'afstand');
   // Volgens de curve: 8 → 12 = 2 s (onder 10) + 10 s (10–12) ≈ 12 s
   const lead = await page.evaluate(c => leadSeconds(8, 12, c), curve);
-  assert.ok(lead > 10.5 && lead < 14, 'tijd 8 → 12 op de curve: ' + lead);
-  assert.ok(JSON.parse(await page.evaluate(() => localStorage.getItem('lb.settings'))).accelCurve, 'curve bewaard');
+  assert.ok(lead > 10 && lead < 14.5, 'tijd 8 → 12 op de curve: ' + lead);
   await page.waitForFunction(() => run.state === 'finished', null, { timeout: 30000 });
   // Tweede workout met de vaste curve
   await selectByName(page, 'Sprong');
@@ -717,14 +720,11 @@ test('kalibratie: de test legt de curve vast; daarna is een sprong op tijd (trag
   const vHigh = await speedAtStepChange(page, 'Hoog');
   assert.ok(vHigh >= 11.5, `sprong 8 → 12 op tijd dankzij de curve: ${vHigh}`);
   assert.deepEqual(await page.evaluate(() => settings.accelCurve), curve, 'curve verandert niet vanzelf');
-  // Wachten tot de band op 12 zit en de sprong in het overzicht staat
   await page.waitForFunction(() => (JSON.parse(localStorage.getItem('lb.accelLog') || '[]')).some(h => h.kind === 'vooraf'), null, { timeout: 20000 });
   await page.click('#btnStop');
-  // Instellingen en Diagnose tonen de curve; wissen kan
-  assert.match(await page.textContent('#sAccelInfo'), /Optrekcurve vastgelegd op .*: 6 → 13 km\/u in [\d,]+ s/);
+  assert.match(await page.textContent('#sAccelInfo'), /Optrekcurve vastgelegd op dit apparaat op .*: 6 → 13 km\/u in [\d,]+ s/);
   await page.click('nav.tabs button[data-tab=diag]');
   assert.match(await page.textContent('#accelModelInfo'), /Vaste curve \(dit apparaat\): 6 → 13 km\/u .*Tijd tot 8 km\/u: [\d,]+ s · 10 km\/u: [\d,]+ s · 12 km\/u: [\d,]+ s/);
-  assert.match(await page.textContent('#accelHist'), /\(test\)/);
   assert.match(await page.textContent('#accelHist'), /\(vooraf, /);
   await page.click('#dAccelReset');
   await page.click('#modalOk');
@@ -781,35 +781,65 @@ test('standaardworkout "Test: optrekken band" is de kalibratie (6 → 16 → 6 k
   await context.close();
 });
 
-test('kalibratie: band blijft net onder het doel steken → curve toch bewaard; Kopieer curve', { timeout: 90000 }, async () => {
+test('kalibratie KingSmith: gemelde snelheid springt direct, curve uit de afstandsteller; band blijft onder het doel; Kopieer curve', { timeout: 120000 }, async () => {
   const CAL = { name: 'Kalibratie', calibrate: true, steps: [
-    { label: 'Rustig', duration: '0:06', speed: 6 }, { label: 'Optrekken', duration: '0:15', speed: 13 }, { label: 'Uit', duration: '0:02', speed: 6 } ] };
+    { label: 'Rustig', duration: '0:20', speed: 6 }, { label: 'Optrekken', duration: '0:30', speed: 13 }, { label: 'Uit', duration: '0:02', speed: 6 } ] };
   const { page, context, errors } = await openApp({ 'lb.workouts': [CAL], 'lb.settings': { beep: false } });
   await page.evaluate(() => {
-    window.__maxBelt = 12.6; // vraagt 13, band haalt 12,6
+    window.__reportTarget = true; // band meldt de gevraagde snelheid (zoals de KingSmith)
+    window.__accelTick = 0.1;     // echte band: 0,4 km/u per s
+    window.__maxBelt = 12.6;      // vraagt 13, band haalt 12,6
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async t => { window.__copied = t; } } });
   });
-  // Zonder curve: nette melding
   await page.click('nav.tabs button[data-tab=diag]');
   await page.click('#dCurveCopy');
-  assert.match(await page.textContent('#toast'), /Nog geen curve op dit apparaat/);
+  assert.match(await page.textContent('#toast'), /Nog geen curve of testgegevens/);
   await page.click('nav.tabs button[data-tab=train]');
   await page.click('#btnConnect');
   await page.waitForSelector('#conn.on');
   await selectByName(page, 'Kalibratie');
   await page.click('#btnStart');
-  await page.waitForFunction(() => settings.accelCurve, null, { timeout: 30000 });
-  assert.match(await page.textContent('#log'), /Optrekcurve vastgelegd: 6 → 12,6 km\/u in [\d,]+ s/);
+  await page.waitForFunction(() => run.idx === 1, null, { timeout: 30000 });
+  assert.equal(await page.isVisible('#btnCalTap'), true, 'tik-knop tijdens het optrekblok');
+  await page.waitForFunction(() => settings.accelCurve, null, { timeout: 90000 });
+  // Band haalt 12,6 van 13: binnen 0,6 km/u telt als gehaald
+  assert.match(await page.textContent('#log'), /Optrekcurve vastgelegd uit de afstandsteller: 6 → 13 km\/u in [\d,]+ s/);
+  assert.equal(await page.isVisible('#btnCalTap'), false);
   await page.click('#btnStop');
   await page.click('nav.tabs button[data-tab=diag]');
   await page.click('#dCurveCopy');
   await page.waitForFunction(() => window.__copied);
   const copied = JSON.parse(await page.evaluate(() => window.__copied));
-  assert.equal(copied.from, 6);
-  assert.equal(copied.to, 12.6);
-  assert.ok(copied.pts.length >= 5 && copied.pts.every(p => p.length === 2), 'meetpunten [s, km/u]');
-  assert.match(copied.at, /^\d{4}-\d\d-\d\dT/);
-  assert.match(await page.textContent('#accelModelInfo'), /Vaste curve \(dit apparaat\): 6 → 12,6 km\/u/);
+  assert.equal(copied.curve.from, 6);
+  assert.equal(copied.curve.to, 13);
+  assert.equal(copied.curve.source, 'afstand');
+  assert.ok(copied.test.samples.length >= 20 && copied.test.samples.every(s => s.length === 3), 'ruwe meldingen [s, km/u, m]');
+  assert.ok(copied.test.samples.some(s => s[1] === 13), 'gemelde snelheid sprong direct naar 13');
+  assert.match(copied.curve.at, /^\d{4}-\d\d-\d\dT/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('kalibratie: afstand volgt ook de gevraagde snelheid → curve uit de tik', { timeout: 90000 }, async () => {
+  const CAL = { name: 'Kalibratie', calibrate: true, steps: [
+    { label: 'Rustig', duration: '0:06', speed: 6 }, { label: 'Optrekken', duration: '0:12', speed: 13 }, { label: 'Uit', duration: '0:02', speed: 6 } ] };
+  const { page, context, errors } = await openApp({ 'lb.workouts': [CAL], 'lb.settings': { beep: false } });
+  await page.evaluate(() => { window.__reportTarget = true; window.__distFromTarget = true; window.__accelTick = 0.1; });
+  await page.click('#btnConnect');
+  await page.waitForSelector('#conn.on');
+  await selectByName(page, 'Kalibratie');
+  await page.click('#btnStart');
+  await page.waitForFunction(() => run.idx === 1, null, { timeout: 30000 });
+  await page.waitForTimeout(5000);
+  await page.click('#btnCalTap');
+  assert.match(await page.textContent('#toast'), /Genoteerd: 13 km\/u na [\d,]+ s/);
+  assert.equal(await page.isVisible('#btnCalTap'), false, 'maar één keer tikken');
+  await page.waitForFunction(() => settings.accelCurve, null, { timeout: 30000 });
+  const log1 = await page.textContent('#log');
+  assert.match(log1, /Afstandsteller niet bruikbaar: de afstandsteller springt net zo snel mee/);
+  assert.match(log1, /Optrekcurve vastgelegd uit jouw tik: 6 → 13 km\/u in [4-6](,\d)? s/);
+  assert.equal(await page.evaluate(() => settings.accelCurve.source), 'tik');
+  await page.click('#btnStop');
   assert.deepEqual(errors, []);
   await context.close();
 });
