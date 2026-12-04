@@ -366,3 +366,13 @@ test('kalibratie: rechte curve uit een tik', () => {
   assert.equal(Math.round(app.leadSeconds(6, 16, c)), 34);
   assert.equal(Math.round(app.leadSeconds(12.5, 15.4, c) * 10) / 10, 9.9); // 2,9 / (10/34)
 });
+
+test('ingebouwde optrekcurve (KingSmith, 4-12-2026): 6 → 16 km/u in 30,6 s', () => {
+  const c = app.BUILTIN_ACCEL_CURVE;
+  assert.equal(c.from, 6); assert.equal(c.to, 16); assert.equal(c.source, 'tik');
+  const r = (a, b) => Math.round(app.leadSeconds(a, b, c) * 10) / 10;
+  assert.equal(r(12.5, 15.4), 8.9);  // de sprong uit de praktijk
+  assert.equal(r(12, 14.8), 8.6);    // Critical speed piramide
+  assert.equal(r(5.5, 17.5), 36.7);  // eerdere waarneming: ±37 s
+  assert.equal(r(15, 12), 0);        // afremmen: niet vooraf
+});

@@ -655,10 +655,10 @@ function constCurve(from, to, rate, latency = 0) {
   return { at: Date.now(), from, to, pts };
 }
 
-test('vooraf versnellen zonder curve: voorzichtig met 0,5 km/u per s; overzicht op Diagnose', { timeout: 90000 }, async () => {
+test('vooraf versnellen met de ingebouwde curve (KingSmith 6 → 16 in 30,6 s); overzicht op Diagnose', { timeout: 90000 }, async () => {
   const { page, context, errors } = await openApp({ 'lb.workouts': [STEPUP], 'lb.settings': { beep: false } });
   assert.equal(await page.isChecked('#sLead'), true, 'standaard aan');
-  assert.match(await page.textContent('#sAccelInfo'), /Nog geen optrekcurve vastgelegd: loop één keer de workout "Test: optrekken band"/);
+  assert.match(await page.textContent('#sAccelInfo'), /Ingebouwde optrekcurve van de app: 6 → 16 km\/u in 30,6 s/);
   await connectAndSelect(page);
   await page.click('#btnStart');
   const v = await speedAtStepChange(page, 'Snel');
@@ -767,7 +767,7 @@ test('vooraf versnellen, onhaalbaar kort blok: direct aan het begin van de stap 
 test('oude automatisch geleerde waarden worden opgeruimd', async () => {
   const { page, context, errors } = await openApp({ 'lb.settings': { accel: 1.2, accelMeasured: true, accelV: 2, accelModel: { rates: [1, 0.3, null] } } });
   assert.deepEqual(await page.evaluate(() => ['accel', 'accelMeasured', 'accelV', 'accelModel'].filter(k => k in settings)), []);
-  assert.match(await page.textContent('#sAccelInfo'), /Nog geen optrekcurve vastgelegd/);
+  assert.match(await page.textContent('#sAccelInfo'), /Ingebouwde optrekcurve van de app/);
   assert.deepEqual(errors, []);
   await context.close();
 });

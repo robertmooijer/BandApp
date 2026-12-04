@@ -9,7 +9,7 @@ const EXPORTS = [
   'parseDuration', 'parsePace', 'flattenWorkout', 'resolveSpeed', 'clampSpeed', 'estimateWorkout', 'fmtTime',
   'TEMPLATES', 'templateDefaults', 'DEFAULT_SETTINGS', 'PRESETS',
   'workoutToState', 'stateToWorkout', 'validateBlocks', 'NestingError', 'profileSegments', 'profileFromSteps',
-  'newStep', 'newRepeat', 'lastStepOf', 'setMeasure', 'setTarget', 'normalizePace', 'parseMinuteList', 'icuToWorkout', 'uuid16', 'describeError', 'leadSeconds', 'prepareCurve', 'speedsFromDistance', 'curveFromDistance', 'curveFromTap',
+  'newStep', 'newRepeat', 'lastStepOf', 'setMeasure', 'setTarget', 'normalizePace', 'parseMinuteList', 'icuToWorkout', 'uuid16', 'describeError', 'leadSeconds', 'prepareCurve', 'speedsFromDistance', 'curveFromDistance', 'curveFromTap', 'BUILTIN_ACCEL_CURVE',
 ];
 
 function loadApp() {

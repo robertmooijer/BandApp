@@ -1678,7 +1678,12 @@ tm.log = log;
    Er wordt niet automatisch bijgeleerd; de curve verandert alleen door de test opnieuw te lopen of te wissen. */
 const DEFAULT_ACCEL = 0.5; // km/u per s zolang er geen curve is (voorzichtig)
 /** Vaste optrekcurve die in de app is ingebouwd (geldt op elk apparaat); null = nog niet ingebouwd. */
-const BUILTIN_ACCEL_CURVE = null;
+const BUILTIN_ACCEL_CURVE = {
+  // KingSmith X18 (KS-NG-X18F3), vastgelegd op 4-12-2026 met "Test: optrekken band" (lopend, met tik):
+  // 6 → 16 km/u in 30,6 s ≈ 0,33 km/u per s. De band meldt de gevraagde snelheid en afstand, daarom via de tik.
+  at: Date.UTC(2026, 11, 4, 13, 14, 51), from: 6, to: 16, source: 'tik',
+  pts: [[0, 6], [3.06, 7], [6.12, 8], [9.18, 9], [12.24, 10], [15.3, 11], [18.36, 12], [21.42, 13], [24.48, 14], [27.54, 15], [30.6, 16]],
+};
 /** De curve die vooraf versnellen gebruikt: een op dit apparaat vastgelegde curve, anders de ingebouwde. */
 function activeCurve() { return settings.accelCurve || BUILTIN_ACCEL_CURVE; }
 
